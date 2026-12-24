@@ -1,4 +1,6 @@
-# CityMETER Shophouse for Sale 0.1.0 — verification
+# CityMETER Shophouse for Sale 0.1.1 — verification
+
+**Release 0.1.1 (2026-12-25, cache tag `20261225-r2`):** citymeter-shell 0.7.8 (25 files; the picker lists 47 demos). `npm test`: 211 pass, 0 fail. The data files are those of release 0.1.0; everything below was recorded for that release unless it says otherwise.
 
 Release 0.1.0 (cache tag `?v=20261225-r1`), the first release of this demo: the code of CityMETER · Office
 (montri-th/office @610f14a) carried to shophouse listings with the demo hub's recipe; citymeter-shell 0.7.7.

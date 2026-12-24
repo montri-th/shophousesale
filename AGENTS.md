@@ -2,6 +2,8 @@
 
 Started 2026-12-25 (release 0.1.0), at the owner's request for a demo web of every dataset that has a research master.
 
+Release 0.1.1 (2026-12-25): citymeter-shell 0.7.8: the dataset picker lists this demo and the six others that joined with it.
+
 This repository is the “listings by district” kind of the CityMETER demo family: the code of CityMETER · Office (montri-th/office @ 610f14a) carried to shophouse listings with the demo hub's recipe (montri-th/CityMETER `docs/new-demo/STARTER.md`): the same layout, camera, panels, map code and family rules. Read the AGENTS.md of Office for the history behind each rule. What belongs to this dataset is in `js/dataset.js`, `scripts/dataset.json`, `data/` and the documents; everything else in `js/` is the kind's code and stays the same in the two demos of the kind (this one and CityMETER · Shophouse for Rent (montri-th/shophouserent)).
 
 ## Family rules
@@ -47,3 +49,4 @@ This repository is the “listings by district” kind of the CityMETER demo fam
 - One cache tag `?v=YYYYMMDD-rN` on every entry of `index.html` (and through its import map on every module), together with `package.json` version, `design-intent.json` and `handoff/product-brief.json` (`productVersion`, `releaseTag`, `delivery.cacheTag`). A new module must be added to the import map (`tests/release.test.js`).
 - `npm test`, then `node <hub>/scripts/check-new-demo.mjs . --family <another demo>` (files, shell, discovery, languages, versions, identity, trend, trend-files, hygiene, budget).
 - A merge into `main` publishes: it needs the owner's approval each time.
+- Since release 0.1.1 (citymeter-shell 0.7.8, 2026-12-25, at the owner's request) the dataset picker of every demo lists this one and the six others that joined with it — Land: Condominium, Shophouse for Rent, Shophouse for Sale; Location: Market and Food Court; Living: Arts and Edutainment, Park, Temple — and the shell carries `js/shell/venue-campus.js` (a mall's whole campus in 3D). This page draws no mall campus: only the shell files change.

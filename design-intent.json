@@ -1,6 +1,6 @@
 {
   "artifact": "CityMETER Shophouse for Sale — 3D-first, district-first map of the research register of shophouse listings for sale in Thailand: every listing with its status in the research sheet, the median of asking amounts per area, the day each listing was checked and its source link",
-  "productVersion": "0.1.0",
+  "productVersion": "0.1.1",
   "updatedOn": "2026-12-25",
   "ldsVersion": "0.9.7",
   "release": "v0.9.7-owner.1",
@@ -8,7 +8,7 @@
   "colorSetId": "color-srgb-10",
   "baseDocumentSha256": "d3085cbc0a50195f1cbf0c77b1d77c0d19b84364daf2948eb367348d65432d96",
   "layoutReference": "https://landometer.com/v3/citymeter",
-  "builtFrom": "CityMETER · Office (montri-th/office @ 610f14a), the demo hub's recipe docs/new-demo/STARTER.md; citymeter-shell 0.7.7",
+  "builtFrom": "CityMETER · Office (montri-th/office @ 610f14a), the demo hub's recipe docs/new-demo/STARTER.md; citymeter-shell 0.7.8",
   "fontRoles": {
     "body": "Bai Jamjuree 400/600",
     "thaiHeadings": "IBM Plex Sans Thai Looped 700",

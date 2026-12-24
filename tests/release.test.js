@@ -47,7 +47,7 @@ test('one cache tag on every entry file and every module in the import map', () 
 
 test('one product version and one identity across package.json, design intent, the brief, the page and the scripts', () => {
   const pkg = readJSON('package.json'), brief = readJSON('handoff/product-brief.json'), intent = readJSON('design-intent.json');
-  assert.equal(pkg.version, '0.1.0');
+  assert.equal(pkg.version, '0.1.1');
   for (const doc of [brief, intent]) assert.equal(doc.productVersion, pkg.version);
   assert.equal(brief.productId, pkg.name);
   assert.match(pkg.name, /^citymeter-shophouse-(rent|sale)$/);

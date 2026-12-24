@@ -1,6 +1,6 @@
 {
   "name": "citymeter-shophouse-sale",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "CityMETER · Shophouse for Sale — district-first 3D map of the research register of shophouse listings for sale in Thailand: every listing with its status in the research sheet, the asking amounts, the day each was checked and its source link; collected town by town in a first round, never the number of shophouses on the market",
