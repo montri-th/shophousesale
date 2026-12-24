@@ -1,0 +1,217 @@
+{
+  "schemaVersion": "1.3.0",
+  "documentType": "product-brief",
+  "productId": "citymeter-shophouse-sale",
+  "productVersion": "0.1.0",
+  "updatedOn": "2026-12-25",
+  "language": "th-TH",
+  "languages": [
+    "th",
+    "en"
+  ],
+  "productName": "CityMETER · Shophouse for Sale",
+  "repository": "https://github.com/montri-th/shophousesale",
+  "liveUrl": "https://montri-th.github.io/shophousesale/",
+  "citymeterPagesUrl": "https://citymeter.pages.dev/shophousesale/",
+  "releaseTag": "20261225-r1",
+  "delivery": {
+    "cacheTag": "?v=20261225-r1"
+  },
+  "shell": {
+    "name": "citymeter-shell",
+    "version": "0.7.7"
+  },
+  "builtFrom": {
+    "repository": "https://github.com/montri-th/office",
+    "commit": "610f14acec136cca4923ecabf56db91c302ce9ad",
+    "recipe": "montri-th/CityMETER docs/new-demo/STARTER.md (the starter pins no archetype for listings by district: the nearest sibling at its main)"
+  },
+  "registry": {
+    "datasetId": "research.TH.shophouse_for_sale",
+    "datasetGroup": "Land",
+    "productDatasetId": null,
+    "codecDataset": "shophouseSale (proposal; production has no dataset of this kind yet)"
+  },
+  "request": "At the owner's request (2026-12-24): a demo web for every dataset that has a research master, showing the data as completely as the research register holds it.",
+  "productStatement": "PRODUCT_STATEMENT.md",
+  "job": "อาคารพาณิชย์ประกาศขายที่ทีมวิจัยพบ อยู่อำเภอไหน และขอราคาเท่าไร — Where are the shophouses advertised for sale that the research team found, and what price do they ask?",
+  "rowScopes": {
+    "rows": "the focused selection: pins, counters, table",
+    "scopeRows": "filters before any area selection: the headline, the first finding’s denominator, the choropleth, the charts and every rank",
+    "statusFilter": {
+      "default": "every listing of the register (a duplicate is in no scope: it is shown under the row it repeats)",
+      "listed": "passes the sheet’s count rule",
+      "review": "waits for a check",
+      "review:<reason>": "one reason: needs_check · street_sign · older · duplicate"
+    }
+  },
+  "firstScreen": {
+    "rule": "both numbers side by side — listings in the research register · those that pass the sheet’s count rule — then the first finding as a count of the same total; never a number of shophouses on the market",
+    "fixtures": {
+      "listings": 34,
+      "passing": 3,
+      "waiting": 31,
+      "leadingProvince": "UBN",
+      "leadingDistrict": "3401",
+      "leadingDistrictListings": 7
+    },
+    "camera": "city preset framing the leading districts, the bottom edge above the legend"
+  },
+  "data": {
+    "master": {
+      "title": "CityMETER Shophouse for Sale Thailand — Research Master 2026-12-19",
+      "tab": "01_LISTINGS",
+      "sourcesTab": "02_SOURCES",
+      "rows": 36,
+      "exportSha256": "5540d91e94398519b75a76a487f6e0e4c258e04dd312daa6df713e7f7efbf2f9",
+      "exportBytes": 122681,
+      "exportedOn": "2026-12-24"
+    },
+    "countRule": {
+      "th": "เกณฑ์นับของชีตวิจัย: รายการที่ชีตให้สถานะ verified คือผ่านด่านของชุดข้อมูล G1–G5 ตามหลักฐาน · ชีตชุดขายอ้างเลขด่านโดยไม่ได้เขียนรายการด่านไว้ รายการนี้อ่านจากทะเบียนชุดให้เช่าที่เป็นคู่กัน (ประเภทอาคาร · หน้าประกาศยังแสดง · ตำแหน่งระดับถนนขึ้นไป · ราคาที่ขอ · มีหน้าของตัวเอง) · ประกาศซ้ำของอาคารเดียวกันที่ชีตผูกกลุ่มไว้นับครั้งเดียว",
+      "en": "The sheet’s count rule: a listing the research sheet marks verified passes the dataset’s gates G1–G5 on the evidence. The sale sheet cites the gates by number without writing them out; the list is read from the rental register it is paired with (a building of the type · the page still showing · a position at street level or better · an asking amount · a page of its own). Duplicate listings of one building that the sheet groups count once."
+    },
+    "show": {
+      "rule": "every_listing",
+      "th": "หน้าเว็บแสดงทุกรายการของทะเบียนวิจัยที่ระบุจังหวัดและแหล่งให้แสดงได้ ทั้งที่ผ่านเกณฑ์นับของชีตและที่ยังรอตรวจ พร้อมสถานะของแต่ละรายการตามชีต · ประกาศซ้ำของอาคารเดียวกันแสดงใต้รายการหลักและไม่นับซ้ำ · ตามที่เจ้าของขอ",
+      "en": "The page shows every listing of the research register that names a province and whose source may be shown — those that pass the sheet’s count rule and those that still wait for a check — each with its status as the sheet states it. A second listing of the same building is shown under the first and never counted twice. At the owner’s request."
+    },
+    "rights": {
+      "column": "02_SOURCES.permission_status",
+      "gate": {
+        "facts": [
+          "yes"
+        ],
+        "pointer": [
+          "unclear"
+        ],
+        "withheld": [
+          "no"
+        ]
+      },
+      "facts": [
+        "unclear",
+        "yes"
+      ],
+      "pointer": [],
+      "withheld": [
+        "no"
+      ],
+      "override": true,
+      "wording": "override",
+      "streetViewLinks": false,
+      "slugLinks": false,
+      "en": "The research sheet still records the right to publish from these sources as “not checked yet” (unclear); it records no source as publishable. The page shows the facts and the point of listings from the unchecked sources at the owner’s request, not because a source has given permission. A listing from a source the sheet records as not allowing outside use (no) is not in the file."
+    },
+    "point": {
+      "pin": {
+        "listing_map": "listing_map",
+        "*_check": "team_check"
+      },
+      "unverified": [
+        "camera",
+        "road"
+      ],
+      "reference": [
+        "approx_area"
+      ],
+      "toleranceKm": 2,
+      "th": "ปักทุกจุดที่ชีตวิจัยบันทึกให้ประกาศเมื่อจุดอยู่ในจังหวัดของรายการ (คลาดได้ 2 กม. ที่เส้นเขต) · หมุดของประกาศ = จุดระดับหมุดจากแผนที่ของประกาศหรือจากการตรวจของทีมวิจัย · จุดระดับถนน และจุดกล้องของภาพถนนที่เห็นป้าย ปักด้วยสัญลักษณ์โปร่งพร้อมป้าย “ตำแหน่งยังไม่ยืนยัน” · จุดระดับย่านเป็นจุดอ้างอิงของพื้นที่ ไม่ปัก",
+      "en": "Every point the research sheet records for a listing is drawn when it lies in the listing’s province (2 km of tolerance at a border). The listing’s pin = a point at pin level from the listing’s own map or from the research team’s check. A point at road level, and the camera position of the street image that shows the sign, are drawn hollow with the label “position not verified”. A point at area level is the reference of an area and is not drawn."
+    },
+    "masterBeforePublicDemo": {
+      "asks": [
+        "the right to publish checked against 02_SOURCES"
+      ],
+      "stands": [
+        "34 of the 34 rows shown come from sources not checked yet"
+      ],
+      "met": false,
+      "note": "the sheet’s own condition before a public demo (tab 00_README); when not met, the page shows every listing at the owner’s request and the sheet’s line stands as written"
+    },
+    "files": {
+      "data/listings.json": "33098b8ac2ea170ca3cd36da59ba8e94e75d101fca06199e615a1b38599183b7",
+      "data/area-index.json": "9ed0817e269b3954f95782767d05b34e4c9683e5459b5a3f1a8fa238594468d1",
+      "data/provinces.geojson": "7740c655d96050e9602e400183077179e57ffc8d58ecda1db58379e0574a3cf4",
+      "data/build-report.json": "6e45fa81057d7600a0284eef964010c804bcf0791edefc4cbd226fa0f380af56"
+    },
+    "counts": {
+      "masterRows": 36,
+      "masterPassing": 3,
+      "withheld": 2,
+      "withheldPassing": 0,
+      "withheldSites": 1,
+      "rows": 34,
+      "duplicates": 0,
+      "listings": 34,
+      "listed": 3,
+      "review": 31,
+      "reviewBy": {
+        "older": 0,
+        "street_sign": 12,
+        "needs_check": 19
+      },
+      "tiers": {
+        "facts": 34,
+        "pointer": 0
+      },
+      "byRight": {
+        "unclear": 34
+      },
+      "provinces": 10,
+      "districts": 11,
+      "listedProvinces": 3,
+      "listedDistricts": 3,
+      "provinceOnly": 0,
+      "points": {
+        "pin": 7,
+        "unverified": 12
+      },
+      "pointsBy": {
+        "camera": 12,
+        "listing_map": 6,
+        "team_check": 1
+      },
+      "noPoint": 15,
+      "priced": 21,
+      "listedPriced": 3,
+      "links": 14,
+      "status": {
+        "available": 15,
+        "open_undated": 19,
+        "older": 0
+      }
+    },
+    "checkedRange": [
+      "2026-12-19",
+      "2026-12-19"
+    ],
+    "exportedOn": "2026-12-24"
+  },
+  "areaContext": {
+    "measure": "population",
+    "kind": "pack",
+    "path": "../administrativearea/data/trend/population-pack/<CODE>.json",
+    "th": "คนในทะเบียนราษฎร",
+    "en": "People in the civil register",
+    "rule": "context for the area, never a number of tenants, buyers or customers; no forecast; one definition per line"
+  },
+  "notPublished": [
+    "telephone numbers, LINE ids, e-mail addresses, social accounts",
+    "names of owners, agents and contact people",
+    "street addresses and house numbers",
+    "titles, descriptions and any other text of a listing page",
+    "photographs and links into street imagery",
+    "researcher notes and status reasons",
+    "one project’s screening results",
+    "every row of a source the research sheet records as not allowing outside use"
+  ],
+  "limitations": [
+    "The listings were collected for a first round of towns, not for the whole country: a district without a listing here was not found to be empty, and no number on the page is the number of shophouses on the market.",
+    "A listing is what a page or a sign showed on the day it was checked; nobody confirmed with the seller that the building is still for sale.",
+    "A price is the price a listing asks for what it offers on that day; it is not a sale price and not a valuation.",
+    "Most listings still wait for a check: only the listings that pass the sheet’s count rule were checked against its gates. The others are shown with their status, at the owner’s request.",
+    "The research sheet records the right to publish from every source shown here as not checked yet; the facts are shown at the owner’s request, not because a source gave permission. Listings from sources that do not allow outside use are not shown.",
+    "A hollow mark is a position the sheet has not verified: a point at road level, or the camera position of the street image that shows a sign — never the building itself."
+  ]
+}

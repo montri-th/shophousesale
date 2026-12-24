@@ -1,0 +1,24 @@
+{
+  "name": "Shophouse for Sale · CityMETER",
+  "short_name": "Shophouse for Sale",
+  "description": "ทะเบียนวิจัยของประกาศอาคารพาณิชย์เสนอขายที่ทีมวิจัยเก็บรอบแรกทีละเมือง — แผนที่ 3 มิติรายเขต/อำเภอ แต่ละรายการบอกสถานะตามชีต (ผ่านเกณฑ์นับ หรือรอตรวจ) วันที่ตรวจ และลิงก์ต้นทาง · ไม่ใช่จำนวนอาคารพาณิชย์ในตลาด",
+  "lang": "th",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F6F7F3",
+  "theme_color": "#F6F7F3",
+  "icons": [
+    {
+      "src": "assets/icons/icon-portfolio-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/icon-portfolio-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

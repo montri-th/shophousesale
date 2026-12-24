@@ -1,0 +1,50 @@
+{
+  "artifact": "CityMETER Shophouse for Sale — 3D-first, district-first map of the research register of shophouse listings for sale in Thailand: every listing with its status in the research sheet, the median of asking amounts per area, the day each listing was checked and its source link",
+  "productVersion": "0.1.0",
+  "updatedOn": "2026-12-25",
+  "ldsVersion": "0.9.7",
+  "release": "v0.9.7-owner.1",
+  "revision": "standalone-0.9.7-r1",
+  "colorSetId": "color-srgb-10",
+  "baseDocumentSha256": "d3085cbc0a50195f1cbf0c77b1d77c0d19b84364daf2948eb367348d65432d96",
+  "layoutReference": "https://landometer.com/v3/citymeter",
+  "builtFrom": "CityMETER · Office (montri-th/office @ 610f14a), the demo hub's recipe docs/new-demo/STARTER.md; citymeter-shell 0.7.7",
+  "fontRoles": {
+    "body": "Bai Jamjuree 400/600",
+    "thaiHeadings": "IBM Plex Sans Thai Looped 700",
+    "latinHeadings": "Arvo 700",
+    "dataAndMetrics": "JetBrains Mono 400; tabular numerals",
+    "navigation": "Material Symbols Rounded approved nav-7 subset; FILL 0 / wght 300 / GRAD 0 / opsz 24",
+    "pictograms": "Material Symbols Rounded pictogram subset of the family, unchanged bytes: building = ประกาศ/อาคาร, price = ราคาที่ขอ, relief (height) = จำนวนชั้น, area, province, segment, rank, date, distance, dataset, ai, maps; the glyphs of other demos stay in the file unused; no star glyph"
+  },
+  "colors": {
+    "applied": "assets/theme.css — foundation pairs, semantic states, map roles, dataState (noData, zero), categorical series 1–10 (landometer-series-10-v8 soft fill + ink), count classes, basemap-only tokens; the sibling’s bytes",
+    "analytical": "js/scales.js — count for listings and price for the median asking amount; exact 41-sample LUTs; identical HEX on both themes; all 41 samples by rank among the measured values; legend with every sample and value ticks; price: no_data hatch below 5 amounts, out_of_scope bare where the dataset holds no listing",
+    "categorical": "js/cues.js — listing status → series (open_undated 1 circle, available 2 square, older 9 dash); no star",
+    "unverifiedPosition": "a point the research sheet has not verified is the same cue as an open outline (the family’s hollow variant): a shape, never another colour, never an opacity on a data colour; labelled “ตำแหน่งยังไม่ยืนยัน / position not verified” in the legend, the pin’s title, the popup and the listing panel",
+    "status": "no status pills: the status of a listing in the research sheet (passes the count rule · waits, with the reason · duplicate) is a filter, a bar list and a chip, said in words",
+    "parity": "scripts/check-lds-parity.mjs against the LDS base file (count and price, light and dark records; theme tokens; cue order): handoff/VERIFICATION.md",
+    "notDistributed": "full LDS library, the Location Intelligence Profile, other analytical families"
+  },
+  "firstScreen": "the overview’s headline gives both numbers side by side — the listings in the research register and how many of them pass the sheet’s count rule, then how many wait; the first finding follows as a count of the same total (the district of the leading province with the most listings, numerator and denominator stated; a percentage only from 30 rows); no headline, finding or meta description reads as a number of shophouses on the market; computed per selection, never a UI constant",
+  "countingUnit": "measure switch: listings (ประกาศ, default; one row of the register, never a building) or the median of asking amounts (THB, from 5 amounts); a duplicate is shown under the listing it repeats and is in no total",
+  "focusAndQuiet": {
+    "implementation": "app.js focus modes (auto/explicit/none) and row scopes; map-layers.js filled/quiet/province feature-state; pins.js cue symbols (filled = the listing’s pin, hollow = position not verified) vs grey context dots; massing.js quiet city tier vs rounded focus tier; venue-xray.js draws the building being looked at over everything else; camera presets of the shell; provinces.js frames below zoom 8 without a province filter"
+  },
+  "geometryAndMetricContract": "one row per symbol, only rows with a point; membership = the production district matched at build time from the sheet’s own district name (row.admin: name · province), never a point; only a listing’s own pin is joined to a building; listings are totals, asking amounts are medians with n; outlines per province on demand",
+  "accessibility": [
+    "native form labels and disclosure",
+    "visible focus on every control including pins, area labels and chart marks",
+    "keyboard pin tour (arrow keys) at detail zoom, excluding quiet context dots",
+    "roving tablist for the chart views",
+    "reduced motion respected",
+    "table equivalent for every map view",
+    "status and position said in words, never by colour alone"
+  ],
+  "validation": {
+    "status": "release verification recorded in handoff/VERIFICATION.md",
+    "renderedHarness": "Playwright + MapLibre 5.6.2 from the npm package; the basemap host stubbed in the build container (no basemap, no 3D buildings there); 1440×900 and 393×740, light and dark, Thai and English"
+  },
+  "copy": "short natural Thai: รายการในทะเบียนวิจัย / ประกาศ / ผ่านเกณฑ์นับของชีต / รอตรวจ / ตำแหน่งยังไม่ยืนยัน / ราคาที่ขอ / ค่ากลาง (n) / เขต·อำเภอ; units on every number; one provenance line per panel view",
+  "analyticalFamilies": "base LDS families only: count (listings) and price (median asking amount); no Location Intelligence Profile scale is used"
+}

@@ -1,0 +1,294 @@
+{
+ "dataset": "CityMETER Shophouse for Sale",
+ "datasetTh": "อาคารพาณิชย์เสนอขาย",
+ "registryId": "research.TH.shophouse_for_sale",
+ "group": "Land",
+ "offer": "sale",
+ "masterTitle": "CityMETER Shophouse for Sale Thailand — Research Master 2026-12-19",
+ "idPrefix": "SFS-",
+ "tabs": {
+  "listings": "01_LISTINGS",
+  "sources": "02_SOURCES"
+ },
+ "columns": [
+  "listing_id",
+  "dataset_status",
+  "province_th",
+  "district_th",
+  "property_type",
+  "lat",
+  "lon",
+  "coord_basis",
+  "coord_source",
+  "main_road",
+  "on_main_road",
+  "corner",
+  "units",
+  "floors",
+  "frontage_m",
+  "depth_m",
+  "ground_floor_sqm",
+  "total_sqm",
+  "land_sqwa",
+  "rent_thb_month",
+  "listed_on",
+  "updated_on",
+  "checked_on",
+  "listing_status",
+  "source_id",
+  "source_site",
+  "source_url",
+  "dup_group",
+  "offer_type",
+  "sale_price_thb",
+  "found_via",
+  "sv_image_month"
+ ],
+ "listed": {
+  "column": "dataset_status",
+  "value": "verified"
+ },
+ "held": {
+  "column": "dataset_status",
+  "value": "needs_check"
+ },
+ "listingStatus": [
+  "available",
+  "open_undated",
+  "older"
+ ],
+ "foundVia": [
+  "listing_site",
+  "street_view_sign"
+ ],
+ "offers": [
+  "rent",
+  "sale",
+  "sale_or_rent",
+  "lease_transfer"
+ ],
+ "reviewReasons": [
+  "duplicate",
+  "older",
+  "street_sign",
+  "needs_check"
+ ],
+ "reviewReasonWords": {
+  "duplicate": {
+   "th": "ประกาศซ้ำของอาคารเดียวกัน (ไม่นับซ้ำ)",
+   "en": "Second listing of the same building (not counted twice)",
+   "short": "ประกาศซ้ำ",
+   "shortEn": "Duplicate"
+  },
+  "older": {
+   "th": "รอตรวจ: ประกาศเก่า",
+   "en": "Waiting for a check: an older listing",
+   "short": "ประกาศเก่า",
+   "shortEn": "Older listing"
+  },
+  "street_sign": {
+   "th": "รอตรวจ: ป้ายหน้าอาคารในภาพถนน ยังไม่ยืนยัน",
+   "en": "Waiting for a check: a sign seen in street imagery, not confirmed",
+   "short": "ป้ายในภาพถนน",
+   "shortEn": "Sign in street imagery"
+  },
+  "needs_check": {
+   "th": "รอตรวจ: ยังไม่ผ่านด่านของชุดข้อมูล",
+   "en": "Waiting for a check: has not passed the dataset’s gates yet",
+   "short": "ยังไม่ผ่านด่าน",
+   "shortEn": "Gates not passed yet"
+  }
+ },
+ "rights": {
+  "column": "permission_status",
+  "facts": [
+   "yes"
+  ],
+  "pointer": [
+   "unclear"
+  ],
+  "withheld": [
+   "no"
+  ]
+ },
+ "portals": [
+  "Hipflat",
+  "NaYoo",
+  "SengBiz",
+  "Mark8",
+  "ZmyHome",
+  "10property",
+  "Thaihometown",
+  "Teedin108",
+  "Teedin2",
+  "ThaiTopProperty",
+  "Propertydit",
+  "9teedin",
+  "DotProperty",
+  "Baania",
+  "PropertyHub",
+  "FazWaz",
+  "Meezub"
+ ],
+ "point": {
+  "basis": [
+   "pin",
+   "approx_road",
+   "approx_area"
+  ],
+  "sources": [
+   "listing_map",
+   "listing_text",
+   "*_check",
+   "street_view"
+  ],
+  "pin": {
+   "basis": [
+    "pin"
+   ],
+   "sources": [
+    "listing_map",
+    "*_check"
+   ],
+   "words": {
+    "listing_map": "listing_map",
+    "*_check": "team_check"
+   }
+  },
+  "unverified": [
+   {
+    "what": "camera",
+    "basis": [
+     "pin",
+     "approx_road"
+    ],
+    "sources": [
+     "street_view"
+    ]
+   },
+   {
+    "what": "road",
+    "basis": [
+     "approx_road"
+    ],
+    "sources": [
+     "listing_map",
+     "listing_text",
+     "*_check"
+    ]
+   }
+  ],
+  "reference": {
+   "basis": [
+    "approx_area"
+   ]
+  }
+ },
+ "kinds": {
+  "อาคารพาณิชย์": "shophouse",
+  "ตึกแถว": "rowhouse",
+  "พื้นที่ค้าปลีก": "retail_space",
+  "อาคารลักษณะตึกแถว (ต้องยืนยันใช้เชิงพาณิชย์ได้)": "unconfirmed",
+  "อาคารพาณิชย์ (รอยืนยัน)": "unconfirmed"
+ },
+ "kindWords": {
+  "shophouse": {
+   "th": "อาคารพาณิชย์",
+   "en": "Shophouse"
+  },
+  "rowhouse": {
+   "th": "ตึกแถว",
+   "en": "Row shophouse"
+  },
+  "retail_space": {
+   "th": "พื้นที่ค้าปลีก",
+   "en": "Retail space"
+  },
+  "unconfirmed": {
+   "th": "ประเภทรอยืนยัน",
+   "en": "Type to be confirmed"
+  }
+ },
+ "groups": [
+  {
+   "id": "available",
+   "th": "หน้าประกาศยังแสดง",
+   "short": "ยังแสดง",
+   "en": "Listing still showing",
+   "shortEn": "Showing"
+  },
+  {
+   "id": "open_undated",
+   "th": "ยังเปิด ไม่ระบุวันที่",
+   "short": "ไม่ระบุวันที่",
+   "en": "Open, undated",
+   "shortEn": "Undated"
+  },
+  {
+   "id": "older",
+   "th": "ประกาศเก่า",
+   "short": "เก่า",
+   "en": "Older listing",
+   "shortEn": "Older"
+  }
+ ],
+ "priceMinN": 5,
+ "unitRow": "one listing of 01_LISTINGS: an advertisement for sale seen on a listing site, or a sign seen on a building in street imagery, on the day it was checked — never a building, a unit, a vacancy or a transaction",
+ "unitPrice": "sale_price_thb: the price the listing asks, baht for what the listing offers — not a sale price, not a valuation",
+ "countRuleTh": "เกณฑ์นับของชีตวิจัย: รายการที่ชีตให้สถานะ verified คือผ่านด่านของชุดข้อมูล G1–G5 ตามหลักฐาน · ชีตชุดขายอ้างเลขด่านโดยไม่ได้เขียนรายการด่านไว้ รายการนี้อ่านจากทะเบียนชุดให้เช่าที่เป็นคู่กัน (ประเภทอาคาร · หน้าประกาศยังแสดง · ตำแหน่งระดับถนนขึ้นไป · ราคาที่ขอ · มีหน้าของตัวเอง) · ประกาศซ้ำของอาคารเดียวกันที่ชีตผูกกลุ่มไว้นับครั้งเดียว",
+ "countRuleEn": "The sheet’s count rule: a listing the research sheet marks verified passes the dataset’s gates G1–G5 on the evidence. The sale sheet cites the gates by number without writing them out; the list is read from the rental register it is paired with (a building of the type · the page still showing · a position at street level or better · an asking amount · a page of its own). Duplicate listings of one building that the sheet groups count once.",
+ "showRuleTh": "หน้าเว็บแสดงทุกรายการของทะเบียนวิจัยที่ระบุจังหวัดและแหล่งให้แสดงได้ ทั้งที่ผ่านเกณฑ์นับของชีตและที่ยังรอตรวจ พร้อมสถานะของแต่ละรายการตามชีต · ประกาศซ้ำของอาคารเดียวกันแสดงใต้รายการหลักและไม่นับซ้ำ · ตามที่เจ้าของขอ",
+ "showRuleEn": "The page shows every listing of the research register that names a province and whose source may be shown — those that pass the sheet’s count rule and those that still wait for a check — each with its status as the sheet states it. A second listing of the same building is shown under the first and never counted twice. At the owner’s request.",
+ "rightsRuleTh": "ข้อเท็จจริงจากประกาศแสดงเฉพาะแหล่งที่ชีตวิจัยบันทึกว่าเผยแพร่ได้ (yes) · แหล่งที่ยังไม่ได้ตรวจสิทธิ์ (unclear) แสดงแค่ที่นับ วันที่ตรวจ และลิงก์ต้นทาง · รายการจากแหล่งที่บันทึกว่าไม่ให้ใช้ภายนอก (no) ไม่อยู่ในไฟล์",
+ "rightsRuleEn": "Facts from a listing show only for sources the research sheet records as publishable (yes); a source whose right is not checked yet (unclear) shows where it is counted, the day it was checked and its link; a listing from a source recorded as not allowing outside use (no) is not in the file",
+ "rightsOverrideTh": "ชีตวิจัยยังบันทึกสิทธิ์เผยแพร่ของแหล่งเหล่านี้ว่า “ยังไม่ได้ตรวจ” (unclear) ยังไม่มีแหล่งใดที่ชีตบันทึกว่าเผยแพร่ได้ · หน้าเว็บแสดงข้อเท็จจริงและจุดของประกาศจากแหล่งที่ยังไม่ได้ตรวจตามที่เจ้าของขอ ไม่ใช่เพราะแหล่งอนุญาตแล้ว · รายการจากแหล่งที่ชีตบันทึกว่าไม่ให้ใช้ภายนอก (no) ไม่อยู่ในไฟล์",
+ "rightsOverrideEn": "The research sheet still records the right to publish from these sources as “not checked yet” (unclear); it records no source as publishable. The page shows the facts and the point of listings from the unchecked sources at the owner’s request, not because a source has given permission. A listing from a source the sheet records as not allowing outside use (no) is not in the file.",
+ "rightsOverrideSomeTh": "ชีตวิจัยบันทึกว่าเผยแพร่ได้ (yes) {yes} รายการ และยังไม่ได้ตรวจสิทธิ์เผยแพร่ของแหล่ง (unclear) {unclear} รายการ · หน้าเว็บแสดงข้อเท็จจริงและจุดของประกาศจากแหล่งที่ยังไม่ได้ตรวจตามที่เจ้าของขอ ไม่ใช่เพราะแหล่งอนุญาตแล้ว · รายการจากแหล่งที่ชีตบันทึกว่าไม่ให้ใช้ภายนอก (no) ไม่อยู่ในไฟล์",
+ "rightsOverrideSomeEn": "The research sheet records the right to publish as given (yes) for {yes} listings and as “not checked yet” (unclear) for {unclear}. The page shows the facts and the point of listings from the unchecked sources at the owner’s request, not because a source has given permission. A listing from a source the sheet records as not allowing outside use (no) is not in the file.",
+ "pointRuleTh": "ปักทุกจุดที่ชีตวิจัยบันทึกให้ประกาศเมื่อจุดอยู่ในจังหวัดของรายการ (คลาดได้ 2 กม. ที่เส้นเขต) · หมุดของประกาศ = จุดระดับหมุดจากแผนที่ของประกาศหรือจากการตรวจของทีมวิจัย · จุดระดับถนน และจุดกล้องของภาพถนนที่เห็นป้าย ปักด้วยสัญลักษณ์โปร่งพร้อมป้าย “ตำแหน่งยังไม่ยืนยัน” · จุดระดับย่านเป็นจุดอ้างอิงของพื้นที่ ไม่ปัก",
+ "pointRuleEn": "Every point the research sheet records for a listing is drawn when it lies in the listing’s province (2 km of tolerance at a border). The listing’s pin = a point at pin level from the listing’s own map or from the research team’s check. A point at road level, and the camera position of the street image that shows the sign, are drawn hollow with the label “position not verified”. A point at area level is the reference of an area and is not drawn.",
+ "excludedFields": [
+  "title_th",
+  "address_text (house numbers and landmarks)",
+  "notes",
+  "status_reason",
+  "rent_note",
+  "deposit_advance",
+  "lease_term",
+  "parking",
+  "condition",
+  "advertiser_type",
+  "has_contact",
+  "round_ref",
+  "town_key",
+  "photographs (06_MEDIA)",
+  "advisory screens (11_ADVISORY_SCREENS)",
+  "review queue (05_REVIEW_QUEUE)",
+  "street survey and image notes (13_STREET_SURVEY, 17_SV_VIEW)",
+  "telephone numbers",
+  "names of people, agents and owners",
+  "the private contact files"
+ ],
+ "notRead": [
+  "05_REVIEW_QUEUE (evidence outside the listing set)",
+  "06_MEDIA (photograph links)",
+  "11_ADVISORY_SCREENS (one project’s screening)",
+  "12_LOCATION_CONTEXT",
+  "13_STREET_SURVEY",
+  "15_R15_NEW_TOWNS (rows not merged into 01_LISTINGS)",
+  "17_SV_VIEW (image notes)",
+  "the private contact files"
+ ],
+ "limits": [
+  "The listings were collected for a first round of towns, not for the whole country: a district without a listing here was not found to be empty, and no number on the page is the number of shophouses on the market.",
+  "A listing is what a page or a sign showed on the day it was checked; nobody confirmed with the seller that the building is still for sale.",
+  "A price is the price a listing asks for what it offers on that day; it is not a sale price and not a valuation.",
+  "Most listings still wait for a check: only the listings that pass the sheet’s count rule were checked against its gates. The others are shown with their status, at the owner’s request.",
+  {
+   "override": "The research sheet records the right to publish from every source shown here as not checked yet; the facts are shown at the owner’s request, not because a source gave permission. Listings from sources that do not allow outside use are not shown.",
+   "overrideSome": "The research sheet has not yet checked the right to publish from {unclear} of the listings shown here ({yes} come from sources it records as publishable); their facts are shown at the owner’s request, not because a source gave permission. Listings from sources that do not allow outside use are not shown.",
+   "gate": "The research sheet has not yet checked the right to publish from every source: a listing of an unchecked source shows only where it is counted, its status, the day it was checked and its link. Listings from sources that do not allow outside use are not shown."
+  },
+  "A hollow mark is a position the sheet has not verified: a point at road level, or the camera position of the street image that shows a sign — never the building itself."
+ ]
+}
