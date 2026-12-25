@@ -139,8 +139,8 @@
       "tab": "01_LISTINGS",
       "sourcesTab": "02_SOURCES",
       "rows": 126,
-      "exportSha256": "bd1bbe5f35c025deedff3fe27cc6d569cc51ed0677e4add09bc5ff57abe19d4e",
-      "exportBytes": 145172,
+      "exportSha256": "3bb34107038e2cf7d346bbfda39437513a8f2106e91d3c998b8e52f8f57f2d6c",
+      "exportBytes": 145540,
       "exportedOn": "2026-12-25"
     },
     "countRule": {
@@ -216,10 +216,10 @@
       "note": "the sheet’s own condition before a public demo (tab 00_README); while it is not met, the page shows every listing at the owner’s request and the sheet’s line stands as written"
     },
     "files": {
-      "data/listings.json": "3c71f8b87eefe7a00fc9415f5d803da54e701845e5e1a0c2467585d1f57836cb",
+      "data/listings.json": "2b67de27c63073110ae8c8fada9fa4cb5e640e720d5006e211daf98e1344185d",
       "data/area-index.json": "9ed0817e269b3954f95782767d05b34e4c9683e5459b5a3f1a8fa238594468d1",
       "data/provinces.geojson": "7740c655d96050e9602e400183077179e57ffc8d58ecda1db58379e0574a3cf4",
-      "data/build-report.json": "31e0618431a828b3a53c3c92178339d9c5988a8f4ccbb45f820a12a2c9a44f23"
+      "data/build-report.json": "1bba24e0130a6e79d5589635c6b84b578a6f9b49fc5eb508dc119437ace29838"
     },
     "counts": {
       "masterRows": 126,
