@@ -1,4 +1,6 @@
-# CityMETER Shophouse for Sale 0.2.4 — verification
+# CityMETER Shophouse for Sale 0.2.5 — verification
+
+**Release 0.2.5 (2026-12-25, cache tag `20261225-r8`):** no link to GitHub on the page or in the documents it opens. No data file changes; this demo's own tests pass. The record of release 0.2.4 follows.
 
 **Release 0.2.3 (2026-12-25, cache tag `20261225-r6`):** citymeter-shell 0.8.2: the dataset picker also lists Road Accessibility, in Living. No page module, data file or asset changes; this demo's own tests pass. The record of release 0.2.2 follows.
 

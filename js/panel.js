@@ -37,7 +37,7 @@ export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;',
 export const pct = (part, whole) => (!whole ? '—' : part && Math.round((part / whole) * 100) === 0 ? '<1%' : `${num(Math.round((part / whole) * 100))}%`);
 /** A number and its unit never split across lines in running text. */
 const nw = html => `<span class="nowrap">${html}</span>`;
-const safeURL = value => { try { const u = new URL(value); return u.protocol === 'https:' ? u.href : ''; } catch { return ''; } };
+const safeURL = value => { try { const u = new URL(value); return u.protocol === 'https:' && !/(^|\.)github(usercontent)?\.com$/.test(u.hostname) ? u.href : ''; } catch { return ''; } };
 /** A decorative pictogram of the approved subset (js/navigation.js PICTOGRAM_CONTRACT); the text carries the meaning. */
 const pic = (kind, cls = '') => `<i class="${cls ? `${cls} ` : ''}pictogram pic-${esc(kind)}" aria-hidden="true"></i>`;
 /** A name that has no English in the data stays Thai on an English page, marked so (never sent to the dictionary). */
