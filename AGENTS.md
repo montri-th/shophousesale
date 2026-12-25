@@ -54,7 +54,7 @@ This repository is the “listings by district” kind of the CityMETER demo fam
 
 ## Shared shell
 
-- `js/shell/` is citymeter-shell 0.8.0 (`js/shell/manifest.json`), the same bytes as in every other demo. Never edit it in one repository: change it in every repository that carries it and rebuild the manifest from the bytes (`tests/shell.test.js`, the same file everywhere, checks each hash). `navigation.css`, `trend.css` and the control font are shared bytes too.
+- `js/shell/` is citymeter-shell 0.9.0 (`js/shell/manifest.json`), the same bytes as in every other demo. Never edit it in one repository: change it in every repository that carries it and rebuild the manifest from the bytes (`tests/shell.test.js`, the same file everywhere, checks each hash). `navigation.css`, `trend.css` and the control font are shared bytes too.
 - Every optional file has an entry in `PARTIAL` (`js/app.js`) and its failure calls `partial(key)`.
 - On the CityMETER Pages site the modules are also served from a versioned path with a one-year cache: never give a module an address relative to the page; keep data fetches relative (`data/…`, `../administrativearea/data/trend/…`). That site sends a Content-Security-Policy: a new outside host must be added there first.
 
@@ -68,3 +68,4 @@ This repository is the “listings by district” kind of the CityMETER demo fam
 - Since release 0.2.1 (citymeter-shell 0.8.0, 2026-12-25): `installPlaceBuildings` and `buildingWords` in `js/shell/venue-campus.js` (a pin and its 3D building), `js/shell/subareas.js` and `subareas.css` (province → district → subdistrict); this page does not use them yet.
 - Since release 0.2.2 (citymeter-shell 0.8.1, 2026-12-25, at the owner's request) the dataset picker also lists Resident, in Living.
 - Since release 0.2.3 (citymeter-shell 0.8.2, 2026-12-25, at the owner's request) the dataset picker also lists Road Accessibility, in Living.
+- Since release 0.2.4 (citymeter-shell 0.9.0, 2026-12-25): the 3D scene has the look of its family (`js/look.js` → `js/shell/scene.js`): the opened place opaque and round-cornered among solid neighbours, a modelled height never above what a footprint of that size can have; the basemap's flat building footprints lie beneath the data colours, no longer above them; `js/shell/market.js` with `market.css` (reading the market) and `js/shell/freshness.js` (sources in their rounds) are in the shell, not used by this page yet.
