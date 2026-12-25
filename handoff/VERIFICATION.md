@@ -1,4 +1,6 @@
-# CityMETER Shophouse for Sale 0.2.0 — verification
+# CityMETER Shophouse for Sale 0.2.1 — verification
+
+**Release 0.2.1 (2026-12-25, cache tag `20261225-r4`):** citymeter-shell 0.8.0 (23 files in `js/shell/`, `subareas.css` and the shared test; the page does not use the new parts yet). `npm test`: 275 pass, 0 fail. The data files and the page are those of release 0.2.0; everything below was recorded for that release unless it says otherwise.
 
 Release 0.2.0 (cache tag `?v=20261225-r3`). Results are from 2026-12-25 (Asia/Bangkok), on the tree of the release before it was
 committed. Local results are not proof of a live release: section 6 stays open until the page is published and looked at.
