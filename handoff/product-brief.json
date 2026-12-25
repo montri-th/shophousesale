@@ -2,7 +2,7 @@
   "schemaVersion": "1.4.0",
   "documentType": "product-brief",
   "productId": "citymeter-shophouse-sale",
-  "productVersion": "0.2.4",
+  "productVersion": "0.2.5",
   "updatedOn": "2026-12-25",
   "language": "th-TH",
   "languages": [
@@ -13,9 +13,9 @@
   "repository": "https://github.com/montri-th/shophousesale",
   "liveUrl": "https://montri-th.github.io/shophousesale/",
   "citymeterPagesUrl": "https://citymeter.pages.dev/shophousesale/",
-  "releaseTag": "20261225-r7",
+  "releaseTag": "20261225-r8",
   "delivery": {
-    "cacheTag": "?v=20261225-r7"
+    "cacheTag": "?v=20261225-r8"
   },
   "shell": {
     "name": "citymeter-shell",
