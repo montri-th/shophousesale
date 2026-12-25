@@ -7,15 +7,16 @@
  * non-colour channel on the map, in legends and in lists; a text label accompanies every legend and list.
  * Assignments never change with filtering or sorting.
  *
- * Mapping rationale (presentation only): a listing whose page still showed on the day it was checked takes the warm
- * square, a listing still open without a date the circle, so the two read against the cool count choropleth; the
- * grey-teal dash is an older listing. The star (series 6) is not used: it would read as a rating.
+ * Mapping rationale (presentation only): a listing with dated evidence within 12 months takes the warm square, a listing
+ * without a date that still showed when it was checked the circle; the grey-teal dash is an older listing. The star
+ * (series 6) is not used: it would read as a rating. On the price measure a mark keeps its shape (the status) and takes
+ * the colour of its price per unit (js/pins.js).
  */
 export const CUES = Object.freeze(['circle', 'square', 'triangle', 'diamond', 'cross', 'star', 'hexagon', 'ring', 'dash', 'plus']);
 
 /** group id → series number (1–10). */
 export const GROUP_SERIES = Object.freeze({
-  available: 2, open_undated: 1, older: 9,
+  fresh: 2, live: 1, older: 9,
 });
 export const seriesOf = groupId => GROUP_SERIES[groupId] || 9;
 export const cueOf = series => CUES[(series || 9) - 1];
@@ -34,10 +35,13 @@ export const CUE_PATHS = Object.freeze({
   plus: 'M4.6 1h2.8v3.6H11v2.8H7.4V11H4.6V7.4H1V4.6h3.6z',
 });
 
-/** Inline SVG cue for HTML (legend swatches, list bullets, pins). Decorative: the text label carries the meaning. */
-export function cueMarkup(series, {className = ''} = {}) {
+/**
+ * Inline SVG cue for HTML (legend swatches, list bullets, pins). Decorative: the text label carries the meaning. `fill`: the
+ * colour of the row's price on the price measure (js/pins.js#fillOf), in place of the series colour; the shape stays.
+ */
+export function cueMarkup(series, {className = '', fill = ''} = {}) {
   const name = cueOf(series);
-  return `<svg class="cue-shape category-${series}${className ? ' ' + className : ''}" data-cue="${name}" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="${CUE_PATHS[name]}" fill-rule="evenodd"/></svg>`;
+  return `<svg class="cue-shape category-${series}${className ? ' ' + className : ''}" data-cue="${name}"${/^#[0-9A-Fa-f]{6}$/.test(fill) ? ` style="--pin-fill:${fill}"` : ''} viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="${CUE_PATHS[name]}" fill-rule="evenodd"/></svg>`;
 }
 
 /**

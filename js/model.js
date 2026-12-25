@@ -18,37 +18,44 @@
  * status, the day it was checked, the site and the link). A row of a source that does not allow outside use is not in
  * the file at all (meta.counts.withheld says how many). The code reads what a row carries; it never fills a gap.
  *
- * Two measures (a contract, DATA_METHOD.md §4):
- *   count (default) — listings (“ประกาศ”, LDS `count`).
- *   price           — the median of the asking amounts the rows carry (the rent a rental listing asks per month, or the
- *                     price a sale listing asks; LDS `price`). An area needs at least PRICE_MIN_N such amounts to carry
- *                     a median; with fewer it reads how many it has (EVID-05 no_data) and each listing keeps its own.
- *                     An asking amount is what the listing asked on the day it was checked: never a contract, a
- *                     transaction or a valuation.
+ * Two measures (a contract, DATA_METHOD.md §5):
+ *   price (default) — the asking price per unit (คูหา): the amount a listing asks (rent per month, or a sale price) ÷ the
+ *                     units it is asked for (row.unitAsk, made by the build with how the units are known: row.unitsBasis).
+ *                     An area reads the median of its listings' prices per unit from ONE listing up (LDS `price`), always
+ *                     with its n; below PRICE_FEW_N its outline is dashed. A listing with an amount and unknown units keeps
+ *                     its whole amount and is in no median. Never a contract, a transaction or a valuation.
+ *   count           — listings (“ประกาศ”, LDS `count`).
+ *
+ * Every row carries its evidence date and what it is (row.date, row.dateBasis: evidenceText).
  *
  * Area = the อำเภอ/เขต (DISTRICT) of CityMETER production the build matched from the sheet's own district name
  * (row.admin: name · province). A point is what the sheet records for the listing (row.pointKind): `pin` — the
  * listing's own pin, from the listing's map or the research team's check — or `unverified` — a point at road level or
- * the camera position of the street image that shows a sign, drawn hollow and labelled “position not verified”. Only a
- * pin is ever joined to a building; a point at area level is never in the file.
+ * the camera position of the street image that shows a sign, drawn hollow and labelled “position not verified”. A row seen
+ * in street imagery also carries where the camera stood and its heading (row.cam, row.hd): js/listing-building.js finds the
+ * building from them, or from the point, among the buildings the map draws; row.link is what it found and row.at where the
+ * marker then stands (app.js#refreshJoin — display only, never stored). A point at area level is never in the file.
  */
 import {seriesOf} from './cues.js';
 import {DATASET} from './dataset.js';
-import {T, num, dec, EN, plural} from './words.js';
+import {T, num, dec, EN, plural, dateText} from './words.js';
 
-/** Measures: `count` (default) and `price`. Thai and English of every word a view needs. */
+/** Measures: `price` (default) and `count`. Thai and English of every word a view needs. */
 export const METRICS = Object.freeze({
+  price: Object.freeze({id: 'price', one: DATASET.perUnitTh, oneEn: DATASET.perUnitEn, label: DATASET.unitPriceTh, labelEn: DATASET.unitPriceEn, subject: DATASET.unitPriceTh, subjectEn: DATASET.unitPriceEn, median: true}),
   count: Object.freeze({id: 'count', one: 'ประกาศ', oneEn: 'listings', label: DATASET.nounTh, labelEn: DATASET.nounEnPlural, subject: DATASET.nounTh, subjectEn: DATASET.nounEnPlural}),
-  price: Object.freeze({id: 'price', one: DATASET.priceUnitTh, oneEn: DATASET.priceUnitEn, label: DATASET.priceTh, labelEn: DATASET.priceEn, subject: DATASET.priceTh, subjectEn: DATASET.priceEn, median: true}),
 });
-export const metricOf = id => METRICS[id] || METRICS.count;
-/** Unit words for a measure in the page's language ('' = listings). */
+export const DEFAULT_METRIC = 'price';
+export const metricOf = id => METRICS[id] || METRICS[DEFAULT_METRIC];
+/** Unit words for a measure in the page's language ('' = the default measure). */
 export function unitWords(metric = '') {
   const m = metricOf(metric);
   return {id: m.id, mode: m.id, one: T(m.one, m.oneEn), label: T(m.label, m.labelEn), subject: T(m.subject, m.subjectEn), median: Boolean(m.median)};
 }
-/** An area carries a median asking amount only with at least this many (scripts/dataset.json priceMinN). */
-export const PRICE_MIN_N = 5;
+/** An area shows its median from one price up; below this many the outline is dashed (scripts/dataset.json priceFewN). */
+export const PRICE_FEW_N = 5;
+/** Areas are set against each other as lowest and highest only from this many prices each (js/area-insight.js). */
+export const COMPARE_MIN_N = 3;
 
 /** Floor bands of a shophouse (the listing's own floors; 3.5 = three floors and a mezzanine); unknown floors are in none. */
 export const SIZE_BANDS = Object.freeze([
@@ -94,17 +101,52 @@ export function median(values) {
   const m = v.length >> 1;
   return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
 }
-/** The amount a row adds to the price measure: the asking amount it carries, with the day it was checked; else null. */
-export const measuredPrice = r => (Number.isFinite(r?.ask) && r.ask > 0 && r.checked ? r.ask : null);
-/** Asking amounts of rows: n, median, range (the price measure of a selection). */
+/** The price per unit a row adds to the price measure, with its date; null for a row without an amount or without units. */
+export const unitPriceOf = r => (Number.isFinite(r?.unitAsk) && r.unitAsk > 0 && r.date ? r.unitAsk : null);
+/** A row that asks an amount for units nobody recorded: it keeps the whole amount and is in no median. */
+export const isAmountOnly = r => Number.isFinite(r?.ask) && r.ask > 0 && unitPriceOf(r) === null;
+/**
+ * Prices per unit of rows: n, median, range, and the two values the middle half lies between (q1, q3: each a price of the
+ * selection — at least half of the prices are from q1 to q3); `amountOnly` counts the rows left out for unknown units.
+ */
 export function priceStats(rows) {
   const values = [];
-  for (const r of rows || []) { const v = measuredPrice(r); if (v != null) values.push(v); }
-  return {n: values.length, median: median(values), min: values.length ? Math.min(...values) : null, max: values.length ? Math.max(...values) : null};
+  let amountOnly = 0;
+  for (const r of rows || []) { const v = unitPriceOf(r); if (v != null) values.push(v); else if (isAmountOnly(r)) amountOnly++; }
+  values.sort((a, b) => a - b);
+  const n = values.length, at = share => (n ? values[Math.max(0, Math.ceil(share * n) - 1)] : null);
+  return {n, median: median(values), min: n ? values[0] : null, max: n ? values[n - 1] : null, q1: at(0.25), q3: at(0.75), amountOnly};
+}
+
+/** The words that stand beside every median: “จาก 3 ประกาศ”. */
+export const fromListings = n => T(`จาก ${num(n)} ประกาศ`, `from ${num(n)} ${plural(n, 'listing', 'listings')}`);
+/** How the units a price is asked for are known, best first (scripts/build-data.py price_units). */
+export const UNITS_BASES = Object.freeze(['stated', 'photo_count', 'frontage_4m']);
+/** Why an area that holds listings carries no price: none of them has an amount with known units. */
+export const noUnitPrice = () => T('ยังไม่มีราคาต่อคูหา', 'no price per unit yet');
+
+/* ---------- the date of the evidence ---------- */
+
+/** What a row's date is, in the order the build reads them (scripts/build-data.py evidence_of). */
+export const DATE_BASES = Object.freeze(['listed', 'updated', 'sv_image', 'page_live', 'checked']);
+/**
+ * The row's date with what it is: “ลงประกาศ 23 ก.ย. 2569” · “แก้ประกาศ …” · “ป้ายในภาพถนน ก.ค. 2569” · “หน้าประกาศยังเปิดเมื่อ
+ * 18 ธ.ค. 2569”. A row with no such date says the day the team saw it; '' only for a row without any day.
+ */
+export function evidenceText(r) {
+  const d = dateText(r?.date);
+  if (!d) return '';
+  switch (r.dateBasis) {
+    case 'listed': return T(`ลงประกาศ ${d}`, `listed ${d}`);
+    case 'updated': return T(`แก้ประกาศ ${d}`, `updated ${d}`);
+    case 'sv_image': return T(`ป้ายในภาพถนน ${d}`, `sign in a street image of ${d}`);
+    case 'page_live': return T(`หน้าประกาศยังเปิดเมื่อ ${d}`, `page still open on ${d}`);
+    default: return r.siteKind === 'street' ? T(`เห็นป้ายในภาพถนนเมื่อตรวจ ${d}`, `sign seen in street imagery when checked on ${d}`) : T(`ตรวจเมื่อ ${d}`, `checked on ${d}`);
+  }
 }
 
 /**
- * Importance of a row for labels: the mean of its percentile among all rows by floors and by asking amount. A row
+ * Importance of a row for labels: the mean of its percentile among all rows by floors and by price per unit. A row
  * without one uses the other; with neither, 0. Ranking only — never shown as a figure.
  */
 export function importanceScores(rows) {
@@ -118,17 +160,17 @@ export function importanceScores(rows) {
       return lo / n;  // share of rows at or below v
     };
   };
-  const floorsPct = pct(rows.map(r => r.floors)), pricePct = pct(rows.map(r => r.ask));
+  const floorsPct = pct(rows.map(r => r.floors)), pricePct = pct(rows.map(r => r.unitAsk));
   return rows.map(r => {
-    const parts = [floorsPct(r.floors), pricePct(r.ask)].filter(v => v !== null);
+    const parts = [floorsPct(r.floors), pricePct(r.unitAsk)].filter(v => v !== null);
     return parts.length ? parts.reduce((a, b) => a + b, 0) / parts.length : 0;
   });
 }
 
-/** The value a row adds to the count measure (1 listing); for price, its asking amount or null. */
-export const rowValue = (r, metric = 'count') => (metric === 'price' ? measuredPrice(r) : 1);
-/** The value of an aggregate ({count, priceN, priceMedian}) under a measure: listings, or the median (null below PRICE_MIN_N). */
-export const valueOf = (a, metric = 'count') => (metric === 'price' ? (a?.priceN >= PRICE_MIN_N ? a.priceMedian : null) : a?.count || 0);
+/** The value a row adds to the count measure (1 listing); for price, its price per unit or null. */
+export const rowValue = (r, metric = DEFAULT_METRIC) => (metric === 'price' ? unitPriceOf(r) : 1);
+/** The value of an aggregate ({count, priceN, priceMedian}) under a measure: listings, or the median (null without a price). */
+export const valueOf = (a, metric = DEFAULT_METRIC) => (metric === 'price' ? (a?.priceN >= 1 ? a.priceMedian : null) : a?.count || 0);
 
 /** Every province of the area index, keyed by the production route code (/v3/citymeter/{code}). */
 let PROVINCE_LIST = [];
@@ -147,10 +189,14 @@ export const provinceName = code => { const p = provinceByCode(code); return p ?
 /** A usable coordinate inside Thailand's bounding box (never invented): any point the file carries for the row. */
 export const hasPoint = r => Number.isFinite(r?.latitude) && Number.isFinite(r?.longitude) &&
   r.latitude >= 5 && r.latitude <= 21 && r.longitude >= 97 && r.longitude <= 106;
-/** The listing's own pin: the only point a building is ever looked up for. */
+/** The listing's own pin. */
 export const hasPin = r => hasPoint(r) && r.pointKind === 'pin';
 /** A recorded point that is not the listing's pin (road level, or the camera position of a street image). */
 export const isUnverifiedPoint = r => hasPoint(r) && r.pointKind !== 'pin';
+/** Where a row's marker stands: the front of the building its street camera faces once that is found, else its own point. */
+export const markerOf = r => (Array.isArray(r?.at) ? r.at : [r?.longitude, r?.latitude]);
+/** A mark drawn filled: the listing's own pin, or a row the map has tied to a building; hollow = a position not verified. */
+export const isPlaced = r => hasPin(r) || Boolean(r?.link);
 /** A second listing of a building another row stands for: visible under that row, in no total. */
 export const isDuplicate = r => Boolean(r?.dupOf);
 /** A row that carries the facts of its listing. */
@@ -199,7 +245,7 @@ export function decodeDataset(json, index) {
   json.rows.forEach((x, i) => {
     const area = x.district || '', province = x.province || '';
     if (area && !index?.byId.has(area)) { dropped++; return; }
-    const group = groupById.get(x.status) || groups.at(-1);
+    const group = groupById.get(x.group) || groups.at(-1);
     const facts = x.tier === 'facts';
     const floors = facts ? pos(x.floors) : null;
     const row = {
@@ -213,10 +259,14 @@ export function decodeDataset(json, index) {
       space: facts ? pos(x.space) : null, land: facts ? pos(x.land) : null,
       road: facts ? x.road || '' : '', corner: facts ? x.corner || '' : '', onRoad: facts ? x.onRoad || '' : '',
       ask: facts ? pos(measure === 'rent' ? x.rent : x.price) : null, askOther: facts ? pos(measure === 'rent' ? x.price : x.rent) : null,
+      unitAsk: facts ? pos(x.unitAsk) : null, priceUnits: facts ? pos(x.priceUnits) : null, unitsBasis: facts && UNITS_BASES.includes(x.unitsBasis) ? x.unitsBasis : '',
+      date: x.date || '', dateBasis: DATE_BASES.includes(x.dateBasis) ? x.dateBasis : '',
       listed: facts ? x.listed || '' : '', updated: facts ? x.updated || '' : '',
       area, province, admin: x.admin || 'province',
       longitude: facts && Number.isFinite(x.lon) ? x.lon : null, latitude: facts && Number.isFinite(x.lat) ? x.lat : null,
       pointKind: facts && Number.isFinite(x.lon) ? (x.pointKind === 'pin' ? 'pin' : 'unverified') : '', pointFrom: facts ? x.pointFrom || '' : '',
+      cam: facts && Array.isArray(x.cam) && x.cam.length === 2 && x.cam.every(Number.isFinite) ? x.cam : null, hd: facts && Number.isFinite(x.hd) ? x.hd : null,
+      signNotFound: Boolean(x.signNotFound), link: null, at: null,
     };
     row.name = rowName(row, kinds);
     row.alt = row.id;
@@ -239,7 +289,7 @@ export function decodeDataset(json, index) {
     dups.get(r.dupOf).push(r);
   }
   return {meta: json.meta, rows, groups, kinds, sources, reviewReasons, measure, dropped, dups,
-    hasPrices: rows.some(r => measuredPrice(r) != null), hasFloors: rows.some(r => r.floors), hasPoints: rows.some(hasPoint),
+    hasPrices: rows.some(r => unitPriceOf(r) != null), hasFloors: rows.some(r => r.floors), hasPoints: rows.some(hasPoint),
     hasUnverified: rows.some(isUnverifiedPoint)};
 }
 
@@ -312,10 +362,10 @@ export function summarize(rows) {
     facts, pointer, withheld, links, areas: areas.size, provinces: provinces.size, priceN: price.n, priceMedian: price.median, price};
 }
 
-/** Listings and asking amounts per group for a selection (every group listed, zero kept as a measured 0). */
+/** Listings and prices per unit per group for a selection (every group listed, zero kept as a measured 0). */
 export function mixOf(rows, groups) {
   const byGroup = groups.map(g => ({id: g.id, index: g.index, series: g.series, th: g.th, label: g.label, short: g.short, count: 0, priceN: 0}));
-  for (const r of rows) { const g = byGroup[r.group]; g.count++; if (measuredPrice(r) != null) g.priceN++; }
+  for (const r of rows) { const g = byGroup[r.group]; g.count++; if (unitPriceOf(r) != null) g.priceN++; }
   return {byGroup};
 }
 

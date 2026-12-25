@@ -76,7 +76,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 /* Map controls sit above the charts tray. Scoped under .map-panel so the lazily loaded MapLibre CSS (same
    specificity, later in the cascade) cannot pull them back under the tray: the attribution must stay visible. */
 .map-panel .maplibregl-ctrl-bottom-right, .map-panel .maplibregl-ctrl-bottom-left { bottom: var(--bottom-panel-height); }
-.maplibregl-ctrl-attrib { font: 11px/18px var(--font-body); }
+.maplibregl-ctrl-attrib { font: 12px/18px var(--font-body); }
 /* Themed attribution: three classes so the vendor's compact rule (#fff on .maplibregl-ctrl-attrib.maplibregl-compact,
    loaded later) cannot leave light theme links on a white chip in the dark theme. */
 .map-panel .maplibregl-ctrl.maplibregl-ctrl-attrib { background-color: color-mix(in srgb, var(--surface-card) 92%, transparent); color: var(--text-metadata); }
@@ -147,7 +147,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .metrics span { display: block; font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
 .metrics.compact { grid-template-columns: repeat(4, 1fr); gap: 8px 6px; padding: 12px 0; margin-top: 12px; }
 .metrics.compact strong { font-size: 20px; }
-.metrics.compact span { font-size: 11px; }
+.metrics.compact span { font-size: 12px; }
 .metrics span.metric-sub { margin-top: 0; font-variant-numeric: tabular-nums; }
 /* Pictograms — Material Symbols Rounded subset (FILL 0 / wght 300 / GRAD 0 / opsz 24), Apache-2.0.
    Test exception to the LDS nav-7 rule approved by the owner 2026-10-22; nav-7 bytes unchanged.
@@ -199,7 +199,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .province-swatch { display: block; width: 12px; height: 12px; border: 1px solid var(--border-default); border-radius: 2px; }
 .province-name { font-weight: 600; }
 .province-count { display: flex; flex-direction: column; align-items: flex-end; font-size: 15px; line-height: 1.1; }
-.province-count small { font: 400 11px/1.2 var(--font-body); color: var(--text-secondary); }
+.province-count small { font: 400 12px/1.2 var(--font-body); color: var(--text-secondary); }
 
 /* Sections */
 .panel-section { display: grid; gap: 10px; }
@@ -221,7 +221,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .rank-row[aria-pressed="true"], .rank-row.is-selected { background: var(--surface-alt); border-color: var(--border-default); }
 .rank-index { font-size: 12px; color: var(--text-metadata); }
 .rank-name { font-size: 13px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.rank-name small { display: block; font-size: 11px; font-weight: 400; color: var(--text-metadata); }
+.rank-name small { display: block; font-size: 12px; font-weight: 400; color: var(--text-metadata); }
 .rank-track { height: 10px; background: var(--surface-soft); border-radius: 3px; overflow: hidden; border: 1px solid var(--border-hairline); }
 .rank-fill { display: block; height: 100%; }
 .rank-value { font-size: 15px; text-align: right; }
@@ -260,7 +260,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .mix-track { height: 10px; background: var(--surface-soft); border-radius: 3px; overflow: hidden; border: 1px solid var(--border-hairline); }
 .mix-fill { display: block; height: 100%; background: var(--pin-fill, var(--series-9-fill)); }
 .mix-value { text-align: right; font-size: 13px; }
-.mix-value small { color: var(--text-metadata); font-size: 11px; }
+.mix-value small { color: var(--text-metadata); font-size: 12px; }
 
 /* Pharmacy lists */
 .outlet-list { list-style: none; padding: 0; display: grid; }
@@ -286,7 +286,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .legend-block { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .legend-title { font-weight: 600; margin-right: 2px; }
 .legend-steps { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; }
-.legend-step { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; line-height: 1.2; min-width: 40px; color: var(--text-metadata); white-space: nowrap; }
+.legend-step { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; line-height: 1.2; min-width: 40px; color: var(--text-metadata); white-space: nowrap; }
 .legend-step i { display: block; width: 100%; height: 10px; border: 1px solid var(--border-default); }
 .legend-step .legend-zero { background: var(--scale-count-1); box-shadow: inset 0 0 0 2px var(--data-zero-outline); }
 /* EVID-05 no_data: 135° hatch on the no-data ground with an emphasis border — never a zero. */
@@ -295,7 +295,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .ramp-bar { display: flex; height: 12px; border: 1px solid var(--border-default); }
 .ramp-bar i { flex: 1 1 0; min-width: 0; }
 .ramp-ticks { position: absolute; left: 1px; right: 1px; top: 14px; height: 15px; }
-.ramp-tick { position: absolute; top: 2px; transform: translateX(-50%); font-size: 11px; line-height: 1.2; color: var(--text-metadata); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ramp-tick { position: absolute; top: 2px; transform: translateX(-50%); font-size: 12px; line-height: 1.2; color: var(--text-metadata); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ramp-tick::before { content: ''; position: absolute; left: 50%; top: -4px; width: 1px; height: 4px; background: var(--border-emphasis); }
 .ramp-tick.is-start { transform: translateX(-2px); }
 .ramp-tick.is-start::before { left: 2px; }
@@ -322,7 +322,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .cue-shape { display: inline-block; width: 12px; height: 12px; flex: 0 0 12px; fill: var(--pin-fill, var(--text-muted)); stroke: var(--map-marker-stroke); stroke-width: 1; stroke-linejoin: round; paint-order: stroke; vector-effect: non-scaling-stroke; overflow: visible; vertical-align: -1px; }
 .mix-label .cue-shape, .matrix-col .cue-shape, #category-key .cue-shape, .legend-marks .cue-shape { margin-right: 1px; }
 .eyebrow-cue { display: flex; align-items: center; gap: 6px; }
-.map-status { position: absolute; left: 8px; bottom: calc(var(--bottom-panel-height) + 8px); z-index: 4; display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: var(--text-metadata); background: color-mix(in srgb, var(--surface-card) 85%, transparent); padding: 2px 8px; border-radius: 6px; pointer-events: none; }
+.map-status { position: absolute; left: 8px; bottom: calc(var(--bottom-panel-height) + 8px); z-index: 4; display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: var(--text-metadata); background: color-mix(in srgb, var(--surface-card) 85%, transparent); padding: 2px 8px; border-radius: 6px; pointer-events: none; }
 .map-failure { position: absolute; inset: 25%; z-index: 8; padding: 20px; background: var(--surface-card); border: 1px solid var(--border-default); border-radius: var(--radius-md); display: grid; gap: 12px; align-content: center; justify-items: center; text-align: center; }
 
 /* Compact Aha on the map (mobile only; see responsive section) */
@@ -335,12 +335,12 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .neighborhood-label, .province-label { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; display: inline-flex; align-items: center; gap: 7px; min-height: 0; padding: 4px 5px 4px 10px; font: 700 12px/1.3 var(--font-display); letter-spacing: 0; color: var(--area-label-ink); background: var(--area-label-bg); border: 1px solid var(--area-label-border); border-radius: 6px; max-width: 204px; white-space: nowrap; box-shadow: 0 1px 2px rgba(0, 0, 0, .18); }
 .neighborhood-label::before, .province-label::before { content: ""; width: 8px; height: 8px; flex: 0 0 8px; border: 1.5px solid var(--area-label-ink); border-radius: 2px; opacity: .85; }
 .neighborhood-label .label-name, .province-label .label-name { overflow: hidden; text-overflow: ellipsis; }
-.neighborhood-label .label-count, .province-label .label-count { font: 400 11px/1.3 var(--font-mono); flex: 0 0 auto; min-width: 22px; padding: 1px 6px; border-radius: 4px; background: var(--area-label-ink); color: var(--area-label-bg); text-align: center; }
+.neighborhood-label .label-count, .province-label .label-count { font: 400 12px/1.3 var(--font-mono); flex: 0 0 auto; min-width: 22px; padding: 1px 6px; border-radius: 4px; background: var(--area-label-ink); color: var(--area-label-bg); text-align: center; }
 .neighborhood-label.is-zero .label-count, .province-label.is-zero .label-count { background: transparent; color: var(--area-label-ink); border: 1.5px solid var(--data-zero-outline); }
 .neighborhood-label:hover, .province-label:hover { border-color: var(--map-hover-stroke); }
 .neighborhood-label.is-selected, .province-label.is-selected { border: 2px solid var(--map-selected-stroke); }
 .neighborhood-label:focus-visible, .province-label:focus-visible { outline: 2px solid var(--interaction-focus-ring); outline-offset: 2px; }
-.neighborhood-label.is-quiet, .province-label.is-quiet { font-weight: 600; font-size: 11px; opacity: .72; box-shadow: none; }
+.neighborhood-label.is-quiet, .province-label.is-quiet { font-weight: 600; font-size: 12px; opacity: .72; box-shadow: none; }
 .neighborhood-label.is-quiet::before, .province-label.is-quiet::before { opacity: .6; }
 .province-label::before { border-radius: 50%; }
 .province-label { padding-left: 9px; }
@@ -405,15 +405,15 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .bar-row.is-share { grid-template-columns: minmax(90px, 170px) minmax(0, 1fr) 92px; }
 .bar-row:hover { background: var(--surface-alt); }
 .bar-row.is-selected { background: var(--surface-alt); border-color: var(--border-default); }
-.bar-rank { font-size: 11px; color: var(--text-metadata); }
+.bar-rank { font-size: 12px; color: var(--text-metadata); }
 .bar-label { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bar-label small { display: block; font-size: 11px; font-weight: 400; color: var(--text-metadata); overflow: hidden; text-overflow: ellipsis; }
+.bar-label small { display: block; font-size: 12px; font-weight: 400; color: var(--text-metadata); overflow: hidden; text-overflow: ellipsis; }
 .bar-track { display: flex; height: 16px; background: var(--surface-soft); border: 1px solid var(--border-hairline); border-radius: 3px; overflow: hidden; }
 .bar-fill { display: block; height: 100%; box-shadow: inset -1px 0 0 var(--border-default); }
-.bar-fill span { display: inline-block; padding: 0 5px; font: 400 11px/16px var(--font-mono); color: var(--chart-on-fill); }
+.bar-fill span { display: inline-block; padding: 0 5px; font: 400 12px/16px var(--font-mono); color: var(--chart-on-fill); }
 .bar-value { display: grid; justify-items: end; line-height: 1.15; }
 .bar-value b { font-size: 15px; font-weight: 400; }
-.bar-value small { font-size: 11px; color: var(--text-metadata); }
+.bar-value small { font-size: 12px; color: var(--text-metadata); }
 /* Matrix: a fixed table layout gives every value cell the same width — the header
    text never sizes a column, so cell size cannot be misread as a magnitude. */
 .matrix-scroll { overflow: auto; }
@@ -500,14 +500,14 @@ td small { display: block; color: var(--text-metadata); font-size: 12px; margin-
      button its corner. */
   .map-dock { position: absolute; left: 8px; right: 8px; bottom: calc(var(--bottom-panel-height) + var(--attrib-height, 32px) + 4px); z-index: 5; display: flex; flex-direction: column; background: var(--surface-card); border: 1px solid var(--border-default); border-radius: var(--radius-sm); overflow: hidden; }
   .map-panel.is-attrib-compact .map-dock { right: 46px; bottom: calc(var(--bottom-panel-height) + 8px); }
-  .map-panel.is-detail-zoom .map-dock:has(> .map-aha[hidden]), .map-panel.is-tight .map-dock:has(> .map-aha[hidden]) { display: none; }
+  .map-panel.is-detail-zoom:not([data-metric="price"]) .map-dock:has(> .map-aha[hidden]), .map-panel.is-tight .map-dock:has(> .map-aha[hidden]) { display: none; }
   .map-dock .map-legend { position: static; max-width: none; padding: 6px 10px 6px; gap: 4px; border: 0; border-radius: 0; background: transparent; }
   .map-dock .map-aha:not([hidden]) + .map-legend { border-top: 1px solid var(--border-hairline); }
   /* Legend in one row: the measure switch, then the level (with the zero swatch at its end) over the ramp. */
   .map-dock #legend-areas { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 8px; }
   .map-dock .metric-switch { grid-row: 1 / span 2; grid-column: 1; }
   .map-dock .metric-switch button { min-height: 34px; padding: 2px 10px; }
-  .map-dock .legend-title { grid-row: 1; grid-column: 2; font-size: 11px; line-height: 1.25; font-weight: 600; color: var(--text-secondary); margin: 0; }
+  .map-dock .legend-title { grid-row: 1; grid-column: 2; font-size: 12px; line-height: 1.25; font-weight: 600; color: var(--text-secondary); margin: 0; }
   .map-dock .legend-steps { display: contents; }
   .map-dock .legend-ramp { grid-row: 2; grid-column: 2 / -1; width: 100%; min-width: 0; max-width: 280px; }
   .map-dock .ramp-zero { grid-row: 1; grid-column: 3; flex-direction: row; gap: 4px; min-width: 0; }
@@ -586,9 +586,11 @@ td small { display: block; color: var(--text-metadata); font-size: 12px; margin-
   .map-panel .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib { max-width: max(200px, calc(100cqw - 470px)); }
 }
 .map-panel.is-tight .map-legend, .map-panel.is-tight .map-status { display: none; }
-/* At detail zoom the choropleth is off, so its legend steps step aside; pins and buildings remain explained. */
-.map-panel.is-detail-zoom #legend-areas { display: none; }
-@media (max-width: 760px) and (orientation: portrait) { .map-panel.is-detail-zoom .map-legend { display: none; } }
+/* At detail zoom the choropleth is off: the count ramp steps aside, the price ramp stays (the marks, the tags and the
+   buildings carry its colours) without the keys of the area outlines. */
+.map-panel.is-detail-zoom:not([data-metric="price"]) #legend-areas { display: none; }
+.map-panel.is-detail-zoom .legend-cues { display: none; }
+@media (max-width: 760px) and (orientation: portrait) { .map-panel.is-detail-zoom:not([data-metric="price"]) .map-legend { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0s !important; transition-duration: 0s !important; }
 }
@@ -664,6 +666,10 @@ button.fact-chip { cursor: pointer; }
 button.fact-chip:hover { background: var(--surface-alt); }
 .fact-chip.is-quiet { color: var(--text-metadata); background: transparent; border-style: dashed; }
 .fact-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 8px; font-size: 13px; color: var(--text-secondary); }
+/* A sentence beside its pictogram wraps in its own column, never under the pictogram. */
+.fact-line:has(> .fact-icon + span:last-child) { flex-wrap: nowrap; align-items: flex-start; line-height: 1.5; }
+.fact-line > .fact-icon + span:last-child { flex: 1 1 0; min-width: 0; }
+.fact-line:has(> .fact-icon + span:last-child) > .fact-icon { margin-top: 2px; }
 /* Comparison-set rule as chips (type · rooms · radius) and the list's “ดูทั้งหมด” link. */
 .rule-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }
 .rule-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border: 1px solid var(--border-hairline); border-radius: 999px; font-size: 12px; color: var(--text-secondary); }
@@ -699,7 +705,7 @@ button.fact-chip:hover { background: var(--surface-alt); }
 }
 
 /* ---------- the listings-by-district kind (CityMETER · Office, from the Hotel base) ---------- */
-/* Measure switch (ประกาศ | ราคาที่ขอ): a two-option radio group in the legend; the checked option carries the text
+/* Measure switch (price per unit | listings): a two-option radio group in the legend; the checked option carries the text
    colour fill, the other stays quiet. Keyboard: arrows switch (js/app.js#wireEvents). */
 .metric-switch { display: inline-flex; flex: 0 0 auto; padding: 2px; border: 1px solid var(--border-default); border-radius: 999px; background: var(--surface-raised); }
 .metric-switch button { min-height: 30px; padding: 2px 12px; border: 0; border-radius: 999px; background: transparent; color: var(--text-secondary); font-size: 12px; font-weight: 600; }
@@ -734,7 +740,7 @@ td.num, th.num { text-align: right; }
 .legend-massing-item .legend-massing + .legend-massing { margin-left: -3px; }
 /* Symbol key: one listing symbol at the map's size (every listing is drawn alike). */
 .size-key { display: inline-flex; align-items: center; gap: 7px; }
-.size-step { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+.size-step { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
 .size-dot { display: inline-block; flex: none; width: var(--d, 8px); height: var(--d, 8px); border-radius: 50%; background: var(--text-muted); border: 1px solid var(--map-marker-stroke); box-sizing: border-box; }
 .size-dot.is-hollow { background: transparent; border: 2px solid var(--text-muted); }
 .size-key .pictogram, .legend-terrain-item .pictogram, .map-status .pictogram { width: 15px; height: 15px; font-size: 15px; vertical-align: 0; }
@@ -742,10 +748,9 @@ td.num, th.num { text-align: right; }
 .legend-terrain-item { gap: 4px; }
 .category-cues { display: inline-flex; align-items: center; gap: 2px; margin-right: 6px; }
 .category-cues .cue-shape { width: 10px; height: 10px; flex-basis: 10px; margin: 0; }
-/* Area chips: the measure's pictogram stands for the unit (building = แห่ง, payments = ค่าเช่าที่ประกาศ); the title
-   says it in words. */
+/* Area chips on the count measure: the building pictogram stands for the listings; the title says it in words. */
 .pictograms-ready .area-label .label-count::before { content: "\EA40"; display: inline-block; margin-right: 3px; font: 300 12px/1 "LDS Material Symbols Rounded Pictogram"; font-variation-settings: "FILL" 0, "wght" 300, "GRAD" 0, "opsz" 20; vertical-align: -2px; }
-.pictograms-ready .map-panel[data-metric="rent"] .area-label .label-count::before { content: "\EF63"; }
+.pictograms-ready .map-panel[data-metric="price"] .area-label .label-count::before { content: none; }
 /* Listing labels near the middle of the view (js/labels.js). */
 .poi-labels { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
 .poi-label { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 5px; max-width: 230px; min-height: 0; padding: 3px 7px 3px 4px; background: var(--surface-card); color: var(--text-primary); border: 1px solid var(--border-default); border-radius: 6px; font: 600 12px/1.25 var(--font-body); white-space: nowrap; pointer-events: auto; cursor: pointer; opacity: 0; transition: opacity .18s ease; box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
@@ -755,19 +760,19 @@ td.num, th.num { text-align: right; }
 .poi-label .hl-text { display: flex; flex-direction: column; min-width: 0; text-align: left; }
 .poi-label .hl-name, .poi-label .hl-brand, .poi-label .hl-site { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .poi-label .hl-brand { font-weight: 700; font-size: 12px; line-height: 1.2; }
-.poi-label .hl-site { font-weight: 500; font-size: 11px; line-height: 1.2; color: var(--text-secondary); }
+.poi-label .hl-site { font-weight: 500; font-size: 12px; line-height: 1.2; color: var(--text-secondary); }
 .poi-label .hl-cue { display: inline-flex; padding-left: 3px; }
 .poi-label .hl-cue .cue-shape { width: 11px; height: 11px; flex-basis: 11px; }
-.poi-label .hl-fig { display: inline-flex; align-items: center; gap: 1px; flex: none; font: 400 11px/1 var(--font-mono); color: var(--text-secondary); }
+.poi-label .hl-fig { display: inline-flex; align-items: center; gap: 1px; flex: none; font: 400 12px/1 var(--font-mono); color: var(--text-secondary); }
 .poi-label .hl-fig .pictogram { width: 14px; height: 14px; font-size: 14px; vertical-align: 0; }
 .poi-label:hover { border-color: var(--map-hover-stroke); }
 .poi-label:focus-visible { outline: 2px solid var(--interaction-focus-ring); outline-offset: 2px; opacity: 1; }
-@media (max-width: 760px) and (orientation: portrait) { .poi-label { max-width: 160px; font-size: 11px; } }
+@media (max-width: 760px) and (orientation: portrait) { .poi-label { max-width: 160px; } }
 /* Hover card: icon chips; the sentences live in the chip titles. */
 .poi-card { position: absolute; left: 0; top: 0; z-index: 6; width: max-content; max-width: 300px; padding: 10px 12px; background: var(--surface-card); color: var(--text-primary); border: 1px solid var(--border-default); border-radius: 6px; font: 400 12px/1.45 var(--font-body); pointer-events: none; box-shadow: 0 4px 14px rgba(0, 0, 0, .18); }
 .poi-card .hc-head { display: flex; align-items: center; gap: 8px; }
 .poi-card .hc-head strong { display: block; font: 700 14px/1.35 var(--font-display); }
-.poi-card .hc-sub { display: block; color: var(--text-secondary); font-size: 11px; }
+.poi-card .hc-sub { display: block; color: var(--text-secondary); font-size: 12px; }
 .poi-card .hc-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
 .poi-card .hc-chips:empty { display: none; }
 .poi-card .hc-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px 2px 5px; border: 1px solid var(--border-default); border-radius: 999px; white-space: nowrap; font-size: 12px; }
@@ -776,20 +781,6 @@ td.num, th.num { text-align: right; }
 .terrain-chips .fact-chip .pictogram { color: var(--text-secondary); }
 
 /* ---------- the listings-by-district kind ---------- */
-/* Rent Aha: the districts with the highest median asking rent, each with its n. */
-.aha-rent { margin: 8px 0 0; padding-left: 22px; display: grid; gap: 2px; font-size: 14px; line-height: 1.5; }
-.aha-rent li::marker { color: var(--text-metadata); font-variant-numeric: tabular-nums; }
-.aha-rent strong { font-family: var(--font-mono); font-weight: 500; }
-.aha-rent small { color: var(--text-metadata); font-size: 12px; }
-/* EVID-05 no_data swatch of the rent legend (areas with fewer dated asking rents than the median needs). */
-.legend-step.ramp-nodata i { height: 12px; }
-@media (max-width: 760px) and (orientation: portrait) {
-  .map-dock .ramp-nodata { grid-row: 1; grid-column: 3; flex-direction: row; gap: 4px; min-width: 0; }
-  .map-dock .ramp-zero + .ramp-nodata { display: none; }
-  .map-dock .ramp-nodata i { width: 18px; height: 10px; }
-}
-.rent-list .row-meta { flex-wrap: wrap; }
-
 /* The phone card (at the owner's request, 2026-11-11: a tighter layout of the card): after every
    base rule of the card, so these win. The head reads as one block — mark and name, the facts, the actions in one row
    — and the short sheet shows whole rows only. */
@@ -838,7 +829,7 @@ td.num, th.num { text-align: right; }
 .vat-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
 .vat-list li { display: flex; flex-direction: column; gap: 1px; overflow-wrap: anywhere; }
 .vat-name { font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--text-primary); }
-.vat-meta { font-size: 11.5px; line-height: 1.5; color: var(--text-metadata); }
+.vat-meta { font-size: 12px; line-height: 1.5; color: var(--text-metadata); }
 .vat-more > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 13px; }
 .vat-none { margin: 10px 0 0; }
 
@@ -850,3 +841,132 @@ td.num, th.num { text-align: right; }
    wraps to a second line instead of being cut together with its total. The head column keeps its width. */
 .matrix tbody th { white-space: normal; overflow: visible; }
 .matrix-row { white-space: normal; line-height: 1.25; }
+
+/* ---------- the price per unit (release 0.2.0) ---------- */
+/* Legend: the direction of the ramp in words, then how many listings stand behind an area's median (its outline) and the
+   hatch of an area without a price per unit. */
+.ramp-dir { align-self: flex-start; font-size: 12px; line-height: 14px; color: var(--text-metadata); }
+.legend-cues { display: flex; flex-wrap: wrap; gap: 4px 12px; flex-basis: 100%; }
+.legend-cues .legend-step { flex-direction: row; gap: 5px; min-width: 0; font-size: 12px; }
+.legend-cues .legend-step i { flex: none; width: 18px; height: 11px; }
+.legend-cues .legend-few { border: 1.5px dashed var(--text-primary); }
+.legend-cues .legend-many { border: 1.5px solid var(--text-primary); }
+#legend-areas .legend-steps { flex: 1 1 260px; }
+
+/* A chip that had to step off its area keeps a thin line to it. */
+.label-leaders { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
+.label-leaders path { fill: none; stroke: var(--text-secondary); stroke-width: 1; }
+.label-leaders circle { fill: var(--surface-card); stroke: var(--text-primary); stroke-width: 1.2; }
+.area-label .label-note { font: 400 12px/1.3 var(--font-body); padding-right: 4px; }
+.map-panel[data-metric="price"] .area-label { max-width: 260px; gap: 6px; padding: 3px 4px 3px 7px; font: 600 12px/1.3 var(--font-body); }
+.map-panel[data-metric="price"] .area-label .label-count { font-weight: 600; padding: 1px 5px; }
+/* On the price measure a chip shows the colour of its price, a province as a district does. */
+.map-panel[data-metric="price"] .area-label.province-label::before { content: ""; width: 10px; height: 10px; flex: 0 0 10px; border: 1px solid var(--area-label-ink); border-radius: 2px; background: var(--label-swatch, transparent); }
+
+/* Where the map is too full for a chip, the area carries its figure alone: the plate of the chip, on the area itself. */
+.area-label.is-compact, .map-panel[data-metric="price"] .area-label.is-compact { gap: 0; padding: 0; background: var(--area-label-ink); border-color: var(--area-label-bg); border-radius: 5px; }
+.area-label.is-compact::before, .map-panel[data-metric="price"] .area-label.province-label.is-compact::before { content: none; }
+.area-label.is-compact .label-name, .area-label.is-compact .label-note { display: none; }
+
+/* Price tags of the listings (js/labels.js): the cue in the colour of the price, then the price. */
+.price-tag { padding: 3px 8px 3px 5px; }
+.price-tag::after { content: none; }
+.price-tag .hl-cue .cue-shape { width: 12px; height: 12px; flex-basis: 12px; }
+.price-tag .hl-price { font-weight: 600; }
+.price-tag.is-selected { border: 2px solid var(--map-selected-stroke); }
+.poi-card .hc-price { font: 600 16px/1.35 var(--font-body); }
+.poi-card .hc-price.is-none { color: var(--text-metadata); font-size: 14px; }
+.poi-card .hc-name { margin-top: 5px; color: var(--text-primary); }
+.poi-card .hc-when { display: flex; gap: 5px; align-items: flex-start; margin-top: 4px; color: var(--text-secondary); }
+.poi-card .hc-when .pictogram { width: 15px; height: 15px; font-size: 15px; flex: none; margin-top: 1px; }
+.map-panel .maplibregl-popup-content .popup-name { margin-top: 0; color: var(--text-primary); }
+.map-panel .maplibregl-popup-content .popup-identity .cue-shape { flex: none; }
+.map-panel .maplibregl-popup-content .popup-identity h3 { font: 600 15px/1.4 var(--font-body); }
+
+/* The record: what the listing asks first, how it was made, when it was seen. */
+.price-swatch { display: inline-block; flex: none; width: 14px; height: 14px; border: 1px solid var(--border-default); border-radius: 3px; vertical-align: -2px; }
+.listing-price { display: grid; gap: 3px; margin-top: 8px; padding: 12px 14px; border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); background: var(--surface-alt); }
+.listing-price .eyebrow { margin: 0; }
+.listing-amount { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; font-size: 14px; line-height: 1.4; }
+.listing-amount .data-number { font-size: 26px; line-height: 1.2; }
+.listing-amount .price-swatch { align-self: center; }
+.listing-amount.is-whole .data-number { font-size: 20px; }
+.listing-amount.is-none { font-size: 16px; color: var(--text-metadata); }
+.listing-made { font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+.listing-when { display: flex; align-items: center; gap: 5px; font-size: 13px; color: var(--text-primary); }
+.listing-when .pictogram { width: 16px; height: 16px; font-size: 16px; vertical-align: 0; }
+
+/* A price against its surroundings: three figures a level, its range on one axis, then what the difference means. */
+.price-compare { margin-top: 12px; }
+.panel-view > .price-compare { margin-top: 0; }
+.price-compare .section-heading { margin-bottom: 2px; }
+.price-compare table { min-width: 0; }
+.price-compare th { position: static; background: none; white-space: normal; }
+.price-compare td { border-bottom: 0; }
+.price-compare thead th { padding: 0 0 2px; font: 400 12px/1.4 var(--font-body); color: var(--text-metadata); text-align: right; }
+.price-compare .cmp-row > * { padding: 7px 0 3px; border-top: 1px solid var(--border-hairline); vertical-align: baseline; }
+.price-compare .cmp-row th { font: 400 13px/1.4 var(--font-body); color: var(--text-primary); text-align: left; overflow-wrap: anywhere; }
+.price-compare .cmp-row td { padding-left: 12px; font-size: 13px; line-height: 1.4; text-align: right; white-space: nowrap; }
+.price-compare .cmp-row td:nth-child(2) { font-size: 15px; font-weight: 600; }
+.price-compare .cmp-row small { display: inline; margin: 0; font: 400 12px/1.4 var(--font-body); color: var(--text-metadata); }
+.price-compare .is-here th { font-weight: 600; }
+.price-compare .cmp-bar td { padding: 0 0 7px; }
+.cmp-track { position: relative; display: block; height: 12px; }
+.cmp-track::before { content: ""; position: absolute; left: 0; right: 0; top: 5.5px; height: 1px; background: var(--border-hairline); }
+.cmp-track i { position: absolute; }
+.cmp-range { top: 5px; height: 2px; background: var(--border-emphasis); }
+.cmp-half { top: 3px; height: 6px; border-radius: 3px; background: var(--border-emphasis); }
+.cmp-mid { top: 0; width: 8px; height: 12px; margin-left: -4px; border: 1.5px solid var(--text-primary); border-radius: 3px; background: var(--surface-card); }
+.cmp-alone { padding-bottom: 6px; }
+.cmp-reading { padding-top: 8px; border-top: 1px solid var(--border-hairline); font-size: 13px; line-height: 1.6; color: var(--text-primary); }
+.evidence-tag { display: inline-block; padding: 0 8px; border: 1px solid var(--border-default); border-radius: 999px; font: 600 12px/1.6 var(--font-body); color: var(--text-secondary); }
+
+/* Lists: the amount leads, the listing's words follow. */
+.row-price { font-size: 14px; line-height: 1.4; }
+.row-price .data-number { font-weight: 600; }
+.row-price.is-whole, .row-price.is-none { font-weight: 400; color: var(--text-secondary); }
+.row-text .row-name { min-height: 0; font-size: 13px; line-height: 1.4; font-weight: 400; color: var(--text-primary); }
+.row-text .row-meta { display: block; }
+.province-name small { display: block; font-weight: 400; font-size: 12px; line-height: 1.35; color: var(--text-metadata); }
+.unpriced-areas { margin-top: -8px; line-height: 1.7; }
+#result-rows .price-cell .price-swatch { margin-right: 6px; }
+#result-rows td.price-cell small { display: block; }
+
+/* Strip plot (js/charts.js): one row per area, one dot per listing, an upright tick at the median. */
+.strip { --strip-name: minmax(120px, 200px); }
+.strip-axis, .strip-row { display: grid; grid-template-columns: var(--strip-name) minmax(0, 1fr); align-items: center; gap: 10px; }
+.strip-axis { position: sticky; top: 0; z-index: 3; height: 20px; background: var(--surface-card); }
+.strip-ticks { position: relative; height: 18px; margin: 0 14px; }
+.strip-ticks span { position: absolute; top: 0; transform: translateX(-50%); font-size: 12px; line-height: 18px; color: var(--text-metadata); white-space: nowrap; }
+.strip-rows { list-style: none; margin: 0; padding: 0; }
+.strip-row { min-height: calc(42px + var(--lifts, 0) * 22px); border-top: 1px solid var(--border-hairline); }
+.strip-row.is-selected { background: var(--surface-alt); }
+.strip-name { display: grid; gap: 0; width: 100%; min-height: 40px; padding: 3px 6px; border: 0; border-radius: var(--radius-sm); background: transparent; text-align: left; white-space: normal; }
+.strip-name:hover { background: var(--surface-alt); }
+.strip-area { font-size: 13px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.strip-name small { font-size: 12px; line-height: 1.35; color: var(--text-metadata); }
+.strip-name small b { font-weight: 600; color: var(--text-primary); }
+.strip-track { position: relative; align-self: stretch; margin: 0 14px; }
+.strip-grid { position: absolute; inset: 0; }
+.strip-grid i { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border-hairline); }
+.strip-median { position: absolute; top: 5px; bottom: 5px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text-primary); }
+.strip-dot { position: absolute; top: 50%; width: 14px; height: 14px; min-height: 0; padding: 0; border: 1px solid var(--map-marker-stroke); border-radius: 50%; transform: translate(-50%, calc(-50% + var(--lift, 0) * 11px)); }
+/* The dot is 14 px; what a finger or a pointer hits is 24 px. */
+.strip-dot::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
+.strip-dot:hover, .strip-dot:focus-visible { z-index: 2; outline: 2px solid var(--interaction-focus-ring); outline-offset: 2px; }
+.strip-none { margin-top: 8px; line-height: 1.7; }
+
+@media (max-width: 760px) and (orientation: portrait) {
+  .strip { --strip-name: 116px; }
+  .strip-axis, .strip-row { gap: 6px; }
+  /* The dock: switch and title, the ramp under the title, then the keys of the outlines in one line. */
+  .map-dock .ramp-dir { display: none; }
+  .map-dock .legend-cues { grid-row: 3; grid-column: 1 / -1; gap: 2px 10px; padding-top: 3px; }
+  .listing-price { margin-top: 6px; padding: 10px 12px; }
+  .listing-amount .data-number { font-size: 24px; }
+}
+/* Figures of a district or a building: the price leads on a row of its own, the counts share the next. */
+.metrics.compact:has(> .metric-price) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); justify-content: normal; }
+.metrics.compact > .metric-price { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.metrics.compact > .metric-price strong { font-size: 28px; }
+.metrics.compact > .metric-price span { font-size: 13px; margin: 0; }

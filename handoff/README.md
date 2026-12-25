@@ -4,5 +4,5 @@ Read in this order: `../AGENTS.md` (rules) → `../PRODUCT_STATEMENT.md` (who an
 
 - `npm test` before any change; one task at a time; keep the family rules of `../AGENTS.md`.
 - What belongs to this dataset: `../js/dataset.js`, `../scripts/dataset.json`, `../data/`. The rest of `../js/` is the code of the demo kind and `../js/shell/` is the shared shell (never edited here).
-- Data changes are made in the research sheet, then rebuilt with `../scripts/build-data.py`.
+- Data changes are made in the research sheet, then rebuilt with `../scripts/build-data.py`; `../scripts/build-docs.mjs` then writes the figures into the documents and `product-brief.json`.
 - The rights of the sources, the status of every listing and the privacy rules are in `../AGENTS.md` under “This dataset”: read them before touching the data or the panels.

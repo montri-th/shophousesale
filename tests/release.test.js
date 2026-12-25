@@ -7,6 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readdirSync, readFileSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
 import {join} from 'node:path';
 import {ROOT, readJSON, sha256, readBytes} from './helpers.js';
 
@@ -47,7 +48,7 @@ test('one cache tag on every entry file and every module in the import map', () 
 
 test('one product version and one identity across package.json, design intent, the brief, the page and the scripts', () => {
   const pkg = readJSON('package.json'), brief = readJSON('handoff/product-brief.json'), intent = readJSON('design-intent.json');
-  assert.equal(pkg.version, '0.1.1');
+  assert.equal(pkg.version, '0.2.0');
   for (const doc of [brief, intent]) assert.equal(doc.productVersion, pkg.version);
   assert.equal(brief.productId, pkg.name);
   assert.match(pkg.name, /^citymeter-shophouse-(rent|sale)$/);
@@ -78,18 +79,25 @@ test('the brief states the data it was written from: the file hashes and the cou
   assert.equal(brief.data.rights.override, data.meta.rights.override);
   assert.equal(brief.firstScreen.fixtures.listings, data.meta.counts.listings);
   assert.equal(brief.firstScreen.fixtures.passing, data.meta.counts.listed);
+  assert.equal(brief.firstScreen.fixtures.pricesPerUnit, data.meta.counts.unitPriced);
   assert.equal(brief.shell.version, readJSON('js/shell/manifest.json').version);
 });
 
-test('the first screen never reads as a number of shophouses on the market', () => {
+test('the documents carry the figures of the data: scripts/build-docs.mjs finds nothing to change', () => {
+  const r = spawnSync(process.execPath, [join(ROOT, 'scripts/build-docs.mjs'), '--check'], {encoding: 'utf8'});
+  assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
+});
+
+test('the first screen never reads as a market price or a number of shophouses on the market', () => {
   const description = html.match(/<meta name="description" content="([^"]*)"/)[1];
   assert.match(description, /ทะเบียนวิจัย/);
-  assert.match(description, /ไม่ใช่จำนวนอาคารพาณิชย์ในตลาด/);
+  assert.match(description, /ต่อคูหา/, 'the price per unit leads');
+  assert.match(description, /ไม่ใช่ราคาตลาด และไม่ใช่จำนวนอาคารพาณิชย์ในตลาด/);
   assert.doesNotMatch(description, /ทั่วประเทศ|ทั้งประเทศ|ทั้งหมดในประเทศ/);
   assert.equal(html.match(/<meta property="og:description" content="([^"]*)"/)[1], description);
   assert.doesNotMatch(readJSON('site.webmanifest').description, /ทั่วประเทศ|ทั้งตลาด/);
   const english = readFileSync(join(ROOT, 'js/lang-en.js'), 'utf8');
-  assert.match(english, /Not the number of shophouses on the market/);
+  assert.match(english, /Not a market price, and not the number of shophouses on the market/);
 });
 
 test('every GeoJSON source the page adds sets GEOJSON_MAXZOOM, two levels above the building camera (MapLibre 5.6.2 throws below it under a pitched camera)', async () => {

@@ -4,9 +4,9 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {ROOT} from './helpers.js';
 import * as scales from '../js/scales.js';
-import {COUNT_SCALE, PRICE_SCALE, RAMP_STEPS, classColors, buildCountRamp, buildRamp, buildMetricRamp, scaleFor, rampTicks, rampLegendHTML, needsPlate, classify, inkFor, contrastRatio} from '../js/scales.js';
+import {COUNT_SCALE, PRICE_SCALE, RAMP_STEPS, classColors, buildCountRamp, buildRamp, buildMetricRamp, scaleFor, rampTicks, rampLegendHTML, needsPlate, classify, inkFor, contrastRatio, buildFixedRamp, sampleOf} from '../js/scales.js';
 
-test('two families, chosen by the measure: count (listings) and price (median asking amount); exact 41-sample LUTs, same HEX on both themes', () => {
+test('two families, chosen by the measure: count (listings) and price (asking price per unit); exact 41-sample LUTs, same HEX on both themes', () => {
   assert.equal(PRICE_SCALE.scaleId, 'price');
   assert.equal(PRICE_SCALE.lut.length, 41);
   assert.deepEqual([PRICE_SCALE.lut[0], PRICE_SCALE.lut[20], PRICE_SCALE.lut[40]], [...PRICE_SCALE.anchors]);
@@ -113,4 +113,38 @@ test('ramp tick labels never touch on the narrowest legend (0.3.5: “11,026” 
     const box = t => { const x = (t.index + 0.5) * per, w = tickLabelWidth(t.label); return t.index <= 2 ? [x - 2, x - 2 + w] : t.index >= 38 ? [x + 2 - w, x + 2] : [x - w / 2, x + w / 2]; };
     for (let i = 1; i < ticks.length; i++) assert.ok(box(ticks[i - 1])[1] + 5 <= box(ticks[i])[0], `${ticks[i - 1].label} and ${ticks[i].label} keep apart`);
   }
+});
+
+test('the fixed price ramp: one colour per price wherever it is read; a value between two prices takes a sample between theirs', () => {
+  const prices = [5000, 5500, 6000, 7000, 8000, 9000, 9500, 10000, 15000, 17500, 38000, 42500], ramp = buildFixedRamp(prices);
+  assert.equal(ramp.scaleId, 'price');
+  assert.equal(ramp.fixed, true);
+  assert.equal(classify(5000, ramp).index, 0, 'the lowest price sits on sample 0');
+  assert.equal(classify(42500, ramp).index, 40, 'the highest on sample 40');
+  assert.equal(ramp.median, 9250);
+  let last = -1;
+  for (const v of prices) { const c = classify(v, ramp); assert.ok(c.index > last, `${v}: a higher price never takes a lower sample`); assert.ok(PRICE_SCALE.lut.includes(c.fill)); last = c.index; }
+  // a median of two prices is not a price of the file: it takes one of the 41 samples between theirs, never a mixed colour
+  const between = classify(12500, ramp);
+  assert.ok(between.index > classify(10000, ramp).index && between.index < classify(15000, ramp).index);
+  assert.ok(PRICE_SCALE.lut.includes(between.fill));
+  assert.deepEqual([sampleOf(100, ramp), sampleOf(9e6, ramp)], [0, 40], 'outside the range: the end samples');
+  // the same price keeps its colour when only a part of the file is on view
+  assert.equal(classify(9000, ramp).fill, classify(9000, buildFixedRamp(prices)).fill);
+  assert.equal(classify(null, ramp).state, 'no_data');
+  assert.equal(classify(null, ramp).fill, null);
+  assert.equal(buildFixedRamp([]).levels.length, 0);
+  assert.equal(classify(7000, buildFixedRamp([7000])).index, 40);
+});
+
+test('the price legend: all 41 samples, the lowest, the median and the highest price as ticks, the direction in neutral words', () => {
+  const ramp = buildFixedRamp([5000, 7000, 9500, 17500, 42500], {unit: 'บาท/เดือน/คูหา', short: v => String(v)}), html = rampLegendHTML(ramp);
+  assert.equal([...html.matchAll(/data-step="/g)].length, 41);
+  for (const role of ['min', 'median', 'max']) assert.match(html, new RegExp(`is-key" data-role="${role}"`), role);
+  assert.match(html, /data-role="median"[^>]*>9500</);
+  assert.match(html, /class="ramp-dir"[^>]*>ต่ำ</);
+  assert.match(html, /class="ramp-dir"[^>]*>สูง</);
+  assert.doesNotMatch(html, /ถูก|แพง|cheap|dear|expensive/, 'a price is an amount, not a verdict');
+  assert.match(html, /ต่ำสุด 5,000 สูงสุด 42,500 บาท\/เดือน\/คูหา/);
+  assert.doesNotMatch(rampLegendHTML(buildCountRamp([1, 2, 3])), /ramp-dir/, 'the count ramp keeps its legend');
 });

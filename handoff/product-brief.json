@@ -1,8 +1,8 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "documentType": "product-brief",
   "productId": "citymeter-shophouse-sale",
-  "productVersion": "0.1.1",
+  "productVersion": "0.2.0",
   "updatedOn": "2026-12-25",
   "language": "th-TH",
   "languages": [
@@ -13,9 +13,9 @@
   "repository": "https://github.com/montri-th/shophousesale",
   "liveUrl": "https://montri-th.github.io/shophousesale/",
   "citymeterPagesUrl": "https://citymeter.pages.dev/shophousesale/",
-  "releaseTag": "20261225-r2",
+  "releaseTag": "20261225-r3",
   "delivery": {
-    "cacheTag": "?v=20261225-r2"
+    "cacheTag": "?v=20261225-r3"
   },
   "shell": {
     "name": "citymeter-shell",
@@ -32,12 +32,12 @@
     "productDatasetId": null,
     "codecDataset": "shophouseSale (proposal; production has no dataset of this kind yet)"
   },
-  "request": "At the owner's request (2026-12-24): a demo web for every dataset that has a research master, showing the data as completely as the research register holds it.",
+  "request": "At the owner's request: a demo web for every dataset that has a research master, showing the data as completely as the research register holds it (2026-12-24); the first picture shows the price per unit so that areas can be compared, every price carries a date, and every listing with a position is tied to a 3D building where the map has one (2026-12-25).",
   "productStatement": "PRODUCT_STATEMENT.md",
-  "job": "อาคารพาณิชย์ประกาศขายที่ทีมวิจัยพบ อยู่อำเภอไหน และขอราคาเท่าไร — Where are the shophouses advertised for sale that the research team found, and what price do they ask?",
+  "job": "อาคารพาณิชย์ประกาศขายแต่ละเมือง ขอราคาเท่าไรต่อคูหา — What price per unit do shophouse listings ask, town by town?",
   "rowScopes": {
-    "rows": "the focused selection: pins, counters, table",
-    "scopeRows": "filters before any area selection: the headline, the first finding’s denominator, the choropleth, the charts and every rank",
+    "rows": "the selection on view: marks, tags, counters, table",
+    "scopeRows": "filters before any area selection: the first finding, the choropleth, the charts and every rank",
     "statusFilter": {
       "default": "every listing of the register (a duplicate is in no scope: it is shown under the row it repeats)",
       "listed": "passes the sheet’s count rule",
@@ -45,27 +45,103 @@
       "review:<reason>": "one reason: needs_check · street_sign · older · duplicate"
     }
   },
-  "firstScreen": {
-    "rule": "both numbers side by side — listings in the research register · those that pass the sheet’s count rule — then the first finding as a count of the same total; never a number of shophouses on the market",
-    "fixtures": {
-      "listings": 34,
-      "passing": 3,
-      "waiting": 31,
-      "leadingProvince": "UBN",
-      "leadingDistrict": "3401",
-      "leadingDistrictListings": 7
+  "measures": {
+    "default": "price",
+    "address": "m=price is the default and is not written; m=count is the other measure",
+    "price": {
+      "unit": "THB per unit",
+      "rule": "Price per unit = the price a listing asks ÷ the number of units (one shophouse bay each). The units the listing states come first, or those the research team counted in a photograph of the building; without them, its frontage ÷ 4 metres, rounded to a whole number (at least 1), as the research sheet does. With neither, the listing keeps its whole amount and is in no median.",
+      "area": "median from one listing up, always with n; dashed outline below 5 listings, solid from there; hatch when no listing has a price per unit",
+      "scale": "LDS price, 41 samples, one ramp for the whole file: the same price has the same colour on areas, marks, tags, lists and the chart"
     },
-    "camera": "city preset framing the leading districts, the bottom edge above the legend"
+    "count": {
+      "unit": "listings",
+      "area": "a total, never a density",
+      "scale": "LDS count, 41 samples by rank among the areas read"
+    }
+  },
+  "comparison": {
+    "module": "js/price-compare.js",
+    "levels": [
+      "the listing, district or province on view",
+      "its province",
+      "the country"
+    ],
+    "figures": "median · lowest–highest · number of listings, under the same filters",
+    "reading": "one sentence labelled as an inference: how far the median is from the nearest wider level that holds more prices, and how many listings a budget at that median reaches; within 10% reads as about the same; silent below 2 prices on either side"
+  },
+  "dates": {
+    "rule": "The date of a listing = its newest dated evidence: the day it was listed, the day it was updated, or the month of the street image that shows the sign. Without one, the day the research team saw it still showing. “Within 12 months” counts back from the day the sheet was read.",
+    "bases": {
+      "listed": 9,
+      "updated": 6,
+      "sv_image": 11,
+      "page_live": 94,
+      "checked": 0
+    },
+    "groups": {
+      "fresh": 22,
+      "live": 94,
+      "older": 4
+    },
+    "freshSince": "2025-12-25"
+  },
+  "buildings": {
+    "module": "js/listing-building.js",
+    "order": [
+      "camera",
+      "inside",
+      "near"
+    ],
+    "rayMaxM": 60,
+    "raySpreadDeg": 6,
+    "pinReachM": 25,
+    "noBuildingFor": "road, named_road, landmark, coarse: an approximate position says where to look, not which building",
+    "framing": "an opened building takes at most about a third of the free map and the camera stops at zoom 17.6, so the row beside it and the street stay in view",
+    "source": "OpenStreetMap first, CityMETER Building V4 where OpenStreetMap has none (unit files read from ../office/data/building-units/)",
+    "rule": "a display-time reading, never stored and never an address; the page calls it a building row and says its house number is not confirmed; a camera whose ray meets nothing is never given the nearest building"
+  },
+  "firstScreen": {
+    "rule": "the median asking price per unit of the selection, the values the middle half lies between, from how many listings in how many provinces; the lowest and the highest area when two or more hold three prices, with those words; then both numbers of the register; never a market price or a number of shophouses on the market",
+    "fixtures": {
+      "median": 3800000,
+      "q1": 2500000,
+      "q3": 6000000,
+      "pricesPerUnit": 96,
+      "pricedProvinces": 45,
+      "amountOnly": 12,
+      "lowest": {
+        "id": "NSN",
+        "median": 2900000,
+        "listings": 3
+      },
+      "highest": {
+        "id": "PKT",
+        "median": 8000000,
+        "listings": 3
+      },
+      "listings": 120,
+      "passing": 3,
+      "waiting": 117,
+      "leadingProvince": "BKK",
+      "leadingDistricts": [
+        "1006",
+        "1004",
+        "1007"
+      ],
+      "leadingDistrictListings": 6
+    },
+    "camera": "the country, framed to the provinces that hold listings; price tags beside the provinces with a price, the bare figure on the province where there is no room for a tag"
   },
   "data": {
     "master": {
       "title": "CityMETER Shophouse for Sale Thailand — Research Master 2026-12-19",
       "tab": "01_LISTINGS",
       "sourcesTab": "02_SOURCES",
-      "rows": 36,
-      "exportSha256": "5540d91e94398519b75a76a487f6e0e4c258e04dd312daa6df713e7f7efbf2f9",
-      "exportBytes": 122681,
-      "exportedOn": "2026-12-24"
+      "rows": 126,
+      "exportSha256": "bd1bbe5f35c025deedff3fe27cc6d569cc51ed0677e4add09bc5ff57abe19d4e",
+      "exportBytes": 145172,
+      "exportedOn": "2026-12-25"
     },
     "countRule": {
       "th": "เกณฑ์นับของชีตวิจัย: รายการที่ชีตให้สถานะ verified คือผ่านด่านของชุดข้อมูล G1–G5 ตามหลักฐาน · ชีตชุดขายอ้างเลขด่านโดยไม่ได้เขียนรายการด่านไว้ รายการนี้อ่านจากทะเบียนชุดให้เช่าที่เป็นคู่กัน (ประเภทอาคาร · หน้าประกาศยังแสดง · ตำแหน่งระดับถนนขึ้นไป · ราคาที่ขอ · มีหน้าของตัวเอง) · ประกาศซ้ำของอาคารเดียวกันที่ชีตผูกกลุ่มไว้นับครั้งเดียว",
@@ -73,8 +149,8 @@
     },
     "show": {
       "rule": "every_listing",
-      "th": "หน้าเว็บแสดงทุกรายการของทะเบียนวิจัยที่ระบุจังหวัดและแหล่งให้แสดงได้ ทั้งที่ผ่านเกณฑ์นับของชีตและที่ยังรอตรวจ พร้อมสถานะของแต่ละรายการตามชีต · ประกาศซ้ำของอาคารเดียวกันแสดงใต้รายการหลักและไม่นับซ้ำ · ตามที่เจ้าของขอ",
-      "en": "The page shows every listing of the research register that names a province and whose source may be shown — those that pass the sheet’s count rule and those that still wait for a check — each with its status as the sheet states it. A second listing of the same building is shown under the first and never counted twice. At the owner’s request."
+      "th": "หน้าเว็บแสดงทุกรายการของทะเบียนวิจัยที่ระบุจังหวัดและแหล่งให้แสดงได้ ทั้งที่ผ่านเกณฑ์นับของชีตและที่ยังรอตรวจ พร้อมสถานะของแต่ละรายการตามชีต · ประกาศซ้ำของอาคารเดียวกันแสดงใต้รายการหลักและไม่นับซ้ำ · ประกาศที่ชีตบันทึกว่าหน้าต้นทางถูกลบแล้วไม่แสดงและไม่นับ · ตามที่เจ้าของขอ",
+      "en": "The page shows every listing of the research register that names a province and whose source may be shown — those that pass the sheet’s count rule and those that still wait for a check — each with its status as the sheet states it. A second listing of the same building is shown under the first and never counted twice. A listing whose page the sheet records as gone is neither shown nor counted. At the owner’s request."
     },
     "rights": {
       "column": "02_SOURCES.permission_status",
@@ -110,83 +186,120 @@
       },
       "unverified": [
         "camera",
-        "road"
+        "road",
+        "named_road",
+        "landmark",
+        "coarse"
       ],
+      "noBuilding": [
+        "road",
+        "named_road",
+        "landmark",
+        "coarse"
+      ],
+      "coarseDecimals": 3,
       "reference": [
         "approx_area"
       ],
       "toleranceKm": 2,
-      "th": "ปักทุกจุดที่ชีตวิจัยบันทึกให้ประกาศเมื่อจุดอยู่ในจังหวัดของรายการ (คลาดได้ 2 กม. ที่เส้นเขต) · หมุดของประกาศ = จุดระดับหมุดจากแผนที่ของประกาศหรือจากการตรวจของทีมวิจัย · จุดระดับถนน และจุดกล้องของภาพถนนที่เห็นป้าย ปักด้วยสัญลักษณ์โปร่งพร้อมป้าย “ตำแหน่งยังไม่ยืนยัน” · จุดระดับย่านเป็นจุดอ้างอิงของพื้นที่ ไม่ปัก",
-      "en": "Every point the research sheet records for a listing is drawn when it lies in the listing’s province (2 km of tolerance at a border). The listing’s pin = a point at pin level from the listing’s own map or from the research team’s check. A point at road level, and the camera position of the street image that shows the sign, are drawn hollow with the label “position not verified”. A point at area level is the reference of an area and is not drawn."
+      "th": "ปักทุกจุดที่ชีตวิจัยบันทึกให้ประกาศเมื่อจุดอยู่ในจังหวัดของรายการ (คลาดได้ 2 กม. ที่เส้นเขต) · หมุดของประกาศ = จุดระดับหมุดจากแผนที่ของประกาศหรือจากการตรวจของทีมวิจัย · จุดกล้องของภาพถนนที่เห็นป้าย ปักด้วยสัญลักษณ์โปร่งพร้อมป้าย “ตำแหน่งยังไม่ยืนยัน” จนกว่าหน้าเว็บจะพบอาคารที่กล้องหันหา · อาคารที่พบยังไม่ยืนยันเลขที่ · จุดระดับถนน จุดที่ประมาณจากชื่อถนนหรือสถานที่ใกล้เคียงที่ประกาศระบุ และจุดที่บันทึกละเอียดไม่เกินทศนิยม 3 ตำแหน่ง (ราว 100 เมตร) ปักด้วยสัญลักษณ์โปร่งพร้อมป้าย “ตำแหน่งโดยประมาณ” บอกเพียงว่าควรมองหาแถวไหน จึงไม่ผูกกับอาคารใด · จุดระดับย่านเป็นจุดอ้างอิงของพื้นที่ ไม่ปัก",
+      "en": "Every point the research sheet records for a listing is drawn when it lies in the listing’s province (2 km of tolerance at a border). The listing’s pin = a point at pin level from the listing’s own map or from the research team’s check. The camera position of the street image that shows the sign is drawn hollow with the label “position not verified” until the page finds the building the camera faces; the house number of a building found this way is not confirmed. A point at road level, a point estimated from the road or a nearby place the listing names, and a point recorded with three decimals or fewer (about 100 m) are drawn hollow with the label “approximate position”: they say where to look, so they are tied to no building. A point at area level is the reference of an area and is not drawn."
     },
     "masterBeforePublicDemo": {
       "asks": [
         "the right to publish checked against 02_SOURCES"
       ],
       "stands": [
-        "34 of the 34 rows shown come from sources not checked yet"
+        "120 of the 120 rows shown come from sources not checked yet"
       ],
       "met": false,
-      "note": "the sheet’s own condition before a public demo (tab 00_README); when not met, the page shows every listing at the owner’s request and the sheet’s line stands as written"
+      "note": "the sheet’s own condition before a public demo (tab 00_README); while it is not met, the page shows every listing at the owner’s request and the sheet’s line stands as written"
     },
     "files": {
-      "data/listings.json": "33098b8ac2ea170ca3cd36da59ba8e94e75d101fca06199e615a1b38599183b7",
+      "data/listings.json": "3c71f8b87eefe7a00fc9415f5d803da54e701845e5e1a0c2467585d1f57836cb",
       "data/area-index.json": "9ed0817e269b3954f95782767d05b34e4c9683e5459b5a3f1a8fa238594468d1",
       "data/provinces.geojson": "7740c655d96050e9602e400183077179e57ffc8d58ecda1db58379e0574a3cf4",
-      "data/build-report.json": "6e45fa81057d7600a0284eef964010c804bcf0791edefc4cbd226fa0f380af56"
+      "data/build-report.json": "31e0618431a828b3a53c3c92178339d9c5988a8f4ccbb45f820a12a2c9a44f23"
     },
     "counts": {
-      "masterRows": 36,
+      "masterRows": 126,
       "masterPassing": 3,
-      "withheld": 2,
+      "withheld": 6,
       "withheldPassing": 0,
-      "withheldSites": 1,
-      "rows": 34,
+      "withheldSites": 2,
+      "removed": 0,
+      "removedPassing": 0,
+      "rows": 120,
       "duplicates": 0,
-      "listings": 34,
+      "listings": 120,
       "listed": 3,
-      "review": 31,
+      "review": 117,
       "reviewBy": {
         "older": 0,
-        "street_sign": 12,
-        "needs_check": 19
+        "street_sign": 11,
+        "needs_check": 106
       },
       "tiers": {
-        "facts": 34,
+        "facts": 120,
         "pointer": 0
       },
       "byRight": {
-        "unclear": 34
+        "unclear": 120
       },
-      "provinces": 10,
-      "districts": 11,
+      "provinces": 46,
+      "districts": 63,
       "listedProvinces": 3,
       "listedDistricts": 3,
       "provinceOnly": 0,
       "points": {
-        "pin": 7,
-        "unverified": 12
+        "pin": 30,
+        "unverified": 22
       },
       "pointsBy": {
-        "camera": 12,
-        "listing_map": 6,
+        "camera": 11,
+        "coarse": 2,
+        "landmark": 6,
+        "listing_map": 29,
+        "named_road": 3,
         "team_check": 1
       },
-      "noPoint": 15,
-      "priced": 21,
+      "noPoint": 68,
+      "priced": 108,
       "listedPriced": 3,
-      "links": 14,
+      "unitPriced": 96,
+      "amountOnly": 12,
+      "unitsBasis": {
+        "stated": 87,
+        "photo_count": 0,
+        "frontage_4m": 9
+      },
+      "pricedProvinces": 45,
+      "pricedDistricts": 61,
+      "groups": {
+        "fresh": 22,
+        "live": 94,
+        "older": 4
+      },
+      "dateBasis": {
+        "listed": 9,
+        "updated": 6,
+        "sv_image": 11,
+        "page_live": 94,
+        "checked": 0
+      },
+      "cameras": 11,
+      "links": 92,
       "status": {
         "available": 15,
-        "open_undated": 19,
+        "open_undated": 105,
         "older": 0
       }
     },
     "checkedRange": [
       "2026-12-19",
-      "2026-12-19"
+      "2026-12-25"
     ],
-    "exportedOn": "2026-12-24"
+    "exportedOn": "2026-12-25"
   },
   "areaContext": {
     "measure": "population",
@@ -201,7 +314,7 @@
     "names of owners, agents and contact people",
     "street addresses and house numbers",
     "titles, descriptions and any other text of a listing page",
-    "photographs and links into street imagery",
+    "photographs, image ids and links into street imagery (the camera’s point and heading are published)",
     "researcher notes and status reasons",
     "one project’s screening results",
     "every row of a source the research sheet records as not allowing outside use"
@@ -209,9 +322,9 @@
   "limitations": [
     "The listings were collected for a first round of towns, not for the whole country: a district without a listing here was not found to be empty, and no number on the page is the number of shophouses on the market.",
     "A listing is what a page or a sign showed on the day it was checked; nobody confirmed with the seller that the building is still for sale.",
-    "A price is the price a listing asks for what it offers on that day; it is not a sale price and not a valuation.",
+    "Price per unit is the price a listing asks divided by the units it is asked for, on the day it was seen: not a sale price and not a valuation. The number of units is the listing’s own where it states one, else its frontage ÷ 4 metres; a listing with neither is in no median. A median stands on as few as one listing: its number is always beside it.",
     "Most listings still wait for a check: only the listings that pass the sheet’s count rule were checked against its gates. The others are shown with their status, at the owner’s request.",
     "The research sheet records the right to publish from every source shown here as not checked yet; the facts are shown at the owner’s request, not because a source gave permission. Listings from sources that do not allow outside use are not shown.",
-    "A hollow mark is a position the sheet has not verified: a point at road level, or the camera position of the street image that shows a sign — never the building itself."
+    "A hollow mark is a position the sheet has not verified: a point at road level, or the camera position of the street image that shows a sign. The building the page finds from the camera’s heading, or beside a point, is a reading of the map: its house number is not confirmed, and one building row holds many units."
   ]
 }

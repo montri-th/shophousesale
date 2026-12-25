@@ -1,9 +1,9 @@
 {
   "name": "citymeter-shophouse-sale",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "CityMETER · Shophouse for Sale — district-first 3D map of the research register of shophouse listings for sale in Thailand: every listing with its status in the research sheet, the asking amounts, the day each was checked and its source link; collected town by town in a first round, never the number of shophouses on the market",
+  "description": "CityMETER · Shophouse for Sale — 3D map of the asking price per unit of shophouse listings for sale in Thailand, by province, district and building row: medians with how many listings stand behind them, the date of every listing's evidence, its status in the research sheet and its source link; collected town by town in a first round, never a market price or the number of shophouses on the market",
   "engines": {
     "node": ">=20.0.0"
   },
@@ -11,6 +11,7 @@
     "test": "node --test tests/*.test.js",
     "start": "python3 -m http.server 4173 --bind 127.0.0.1",
     "build:data": "python3 -I scripts/build-data.py --help",
+    "build:docs": "node scripts/build-docs.mjs",
     "check:lds": "node scripts/check-lds-parity.mjs",
     "handoff:manifest": "node scripts/build-handoff.mjs",
     "verify:live": "node scripts/verify-live.mjs"

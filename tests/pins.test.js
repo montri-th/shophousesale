@@ -86,7 +86,8 @@ test('detail pins: nearest the centre first, inside the usable map only, bounded
 
 // Every listing is drawn at one size (a listing can be one unit or a row of them); quiet context stays small.
 import {pinRadius,pinSizeExpression,PIN_SCALE,PIN_MIN_RADIUS,importanceScores} from '../js/model.js';
-import {CONTEXT_MAX_RADIUS} from '../js/pins.js';
+import {CONTEXT_MAX_RADIUS,fillOf,iconOf} from '../js/pins.js';
+import {buildFixedRamp,classify,PRICE_SCALE} from '../js/scales.js';
 test('one symbol size for every listing, growing with the zoom; context capped',()=>{
  for(const z of [10,12,14,16,18]){
   assert.equal(pinRadius({floors:3},z),pinRadius({floors:60},z),'no listing is drawn larger than another');
@@ -99,17 +100,33 @@ test('one symbol size for every listing, growing with the zoom; context capped',
  assert.equal(e.length,3+2*PIN_SCALE.length);
  assert.ok(JSON.stringify(e).includes(`["min",${CONTEXT_MAX_RADIUS},`),'context radius is capped');
 });
-test('the listing’s own pin is drawn filled; a point the sheet has not verified is drawn hollow (the open outline of the same cue)',()=>{
+test('the listing’s own pin, or a listing tied to a building, is drawn filled; any other point is drawn hollow (the open outline of the same cue)',()=>{
  const fc=pointCollection([{id:'a',latitude:13.7,longitude:100.5,series:2,pointKind:'pin'},{id:'b',latitude:13.7,longitude:100.5,series:2,pointKind:'unverified'},{id:'c',latitude:13.7,longitude:100.5,series:1}]);
  assert.deepEqual(fc.features.map(f=>f.properties.r),[1,0,0],'r = 1 only for a pin: everything else takes the hollow icon');
+ assert.deepEqual(fc.features.map(f=>f.properties.i),['listing-cue-2','listing-cue-2-hollow','listing-cue-1-hollow']);
+ // a camera's row once its building is found: filled, at the front of that building; its own point is unchanged
+ const tied={id:'d',latitude:13.7,longitude:100.5,series:2,pointKind:'unverified',link:{rule:'camera'},at:[100.5002,13.7001]};
+ const [mark]=pointCollection([tied]).features;
+ assert.deepEqual([mark.properties.r,mark.properties.i,mark.geometry.coordinates],[1,'listing-cue-2',[100.5002,13.7001]]);
+ assert.deepEqual([tied.longitude,tied.latitude],[100.5,13.7]);
  assert.deepEqual(fc.features.map(f=>f.properties.s),[2,2,1],'the cue (shape and colour) is the listing status, unchanged');
 });
-test('label importance: mean of the floors and asking-amount percentiles; a missing amount is never guessed',()=>{
- const rows=[{floors:1,ask:6000},{floors:4,ask:38000},{floors:4,ask:null},{floors:null,ask:15000},{floors:null,ask:null}];
+test('a mark takes the colour its price has on the one ramp; no price per unit is the no-data grey, never a colour of the scale',()=>{
+ const ramp=buildFixedRamp([5000,8000,9500,12000,42500]),look={metric:'price',ramp},at={latitude:13.7,longitude:100.5,pointKind:'pin',date:'2026-12-01'};
+ const row={...at,id:'a',series:2,unitAsk:9500},same={...at,id:'b',series:1,unitAsk:9500},none={...at,id:'c',series:1,unitAsk:null,ask:15000};
+ assert.equal(fillOf(row,look),classify(9500,ramp).fill);
+ assert.equal(fillOf(row,look),fillOf(same,look),'one price, one colour, whatever the status');
+ assert.equal(fillOf(none,look),PRICE_SCALE.noData);
+ assert.ok(!PRICE_SCALE.lut.includes(fillOf(none,look)));
+ assert.deepEqual([iconOf(row,look),iconOf(same,look),iconOf(none,look)],['listing-cue-2-p20','listing-cue-1-p20','listing-cue-1-none'],'shape = status, colour = price');
+ assert.equal(iconOf(row),'listing-cue-2','on the count measure the colour is the status again');
+});
+test('importance: mean of the floors and price-per-unit percentiles; a missing price is never guessed',()=>{
+ const rows=[{floors:1,unitAsk:6000},{floors:4,unitAsk:38000},{floors:4,unitAsk:null},{floors:null,unitAsk:15000},{floors:null,unitAsk:null}];
  const s=importanceScores(rows);
  assert.ok(s[1]>s[0]&&s[2]>s[0],'tall and dear before low and cheap');
- assert.equal(s[2],1,'a tall listing without an amount ranks on its floors alone (the amount is never guessed)');
- assert.ok(Math.abs(s[3]-2/3)<1e-9,'a listing without floors ranks on its amount alone');
+ assert.equal(s[2],1,'a tall listing without a price ranks on its floors alone (the price is never guessed)');
+ assert.ok(Math.abs(s[3]-2/3)<1e-9,'a listing without floors ranks on its price alone');
  assert.equal(s[4],0,'neither known → 0');
  assert.ok(s.every(v=>v>=0&&v<=1));
 });

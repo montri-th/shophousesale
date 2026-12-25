@@ -2,21 +2,22 @@
  * Comparison charts rendered as plain HTML — no chart vendor.
  *
  * Three views share the committed selection (scopeRows) and the map's membership:
- *  - areas (URL view key `areas`): listings per เขต/อำเภอ, or the median asking amount of the districts that carry one
- *    (n beside it), bars in the map's colour (the same 41-sample rank ramp over the same districts,
- *    js/scales.js#buildMetricRamp)
+ *  - areas (URL view key `areas`): on the price measure a strip plot — one row per province (or per district inside one),
+ *    one dot per listing at its asking price per unit in the colour the same price has on the map, a tick at the median, the
+ *    number of listings beside it; a dot opens its listing, a name opens its area. On the count measure listings per
+ *    เขต/อำเภอ, bars in the map's colour (the same 41-sample rank ramp over the same districts)
  *  - mix: district × listing status, a numeric table of listings with equal cells (its own 41-sample count ramp)
  *  - sources: listings by where they were seen — listing sites by name, then the groups that carry no name — in one
  *    neutral bar colour (a source is not a category of the map)
- * District marks emit {type:'area', id}.
+ * Marks emit {type: 'area' | 'province' | 'listing', id}.
  */
-import {buildChartModel, areaMatrix, sourceRanking} from './chart-model.js';
+import {buildChartModel, stripModel, areaMatrix, sourceRanking} from './chart-model.js';
 import {buildMetricRamp, classify, rampLegendHTML} from './scales.js';
 import {cueMarkup} from './cues.js';
 import {areaLabel, areaLabelTh} from './areas.js';
-import {provinceName, PRICE_MIN_N} from './model.js';
+import {provinceName, evidenceText, fromListings, noUnitPrice} from './model.js';
 import {DATASET} from './dataset.js';
-import {T, EN, num, plural} from './words.js';
+import {T, EN, num, plural, shortBaht} from './words.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const place = a => areaLabel(a);
@@ -24,36 +25,64 @@ const place = a => areaLabel(a);
 const placeHTML = a => (EN() && !a.nameEn ? `<span lang="th" translate="no">${esc(areaLabelTh(a))}</span>` : esc(areaLabel(a)));
 const where = (a, national) => (national ? provinceName(a.province) : '');
 const listings = n => T(`${num(n)} ประกาศ`, `${num(n)} ${plural(n, 'listing', 'listings')}`);
-const amounts = n => T(`${num(n)} ราคา`, `${num(n)} ${plural(n, 'asking amount', 'asking amounts')}`);
 const districts = n => T(`${num(n)} เขต/อำเภอ`, `${num(n)} ${plural(n, 'district', 'districts')}`);
 
 function empty(element, message) {
   element.innerHTML = `<div class="chart-empty"><p>${esc(message)}</p></div>`;
 }
 
+/** The strip plot (price measure). `ramp`: the fixed price ramp of the file. */
+function strip(element, rows, index, select, selectedId, ramp) {
+  const m = stripModel(rows, index);
+  if (!m.rows.length) { empty(element, `${T('ตัวกรองนี้', 'This selection:')} ${noUnitPrice()}`); return; }
+  const nameOf = g => (g.level === 'province' ? provinceName(g.id) : place(g)), nameHTML = g => (g.level === 'province' ? esc(provinceName(g.id)) : placeHTML(g));
+  const unit = T(DATASET.perUnitTh, DATASET.perUnitEn), grid = m.axis.ticks.map(v => `<i style="left:${m.axis.at(v).toFixed(2)}%"></i>`).join('');
+  const lines = m.rows.map(g => {
+    const pressed = g.id === selectedId, s = g.stats, range = s.min === s.max ? num(Math.round(s.min)) : `${num(Math.round(s.min))}–${num(Math.round(s.max))}`;
+    const dots = g.dots.map((d, i) => {
+      const say = `${nameOf(g)} · ${num(d.value)} ${unit} · ${d.row.name}${evidenceText(d.row) ? ` · ${evidenceText(d.row)}` : ''}`;
+      return `<button type="button" class="strip-dot" data-listing="${esc(d.row.id)}" tabindex="${i ? -1 : 0}" style="left:${d.x.toFixed(2)}%;--lift:${d.lift};background:${classify(d.value, ramp).fill}" title="${esc(say)}" aria-label="${esc(say)}"></button>`;
+    }).join('');
+    return `<li class="strip-row${pressed ? ' is-selected' : ''}" style="--lifts:${g.lifts}"><button type="button" class="strip-name" data-${g.level}="${esc(g.id)}" aria-pressed="${pressed}"
+      aria-label="${esc(`${nameOf(g)} · ${T('ค่ากลาง', 'median')} ${num(Math.round(s.median))} ${unit} · ${range} · ${fromListings(s.n)}`)}"><span class="strip-area">${nameHTML(g)}</span><small><b class="data-number">${num(Math.round(s.median))}</b> ${esc(fromListings(s.n))}</small></button>
+      <span class="strip-track"><span class="strip-grid" aria-hidden="true">${grid}</span>${s.n > 1 ? `<span class="strip-median" aria-hidden="true" style="left:${g.median.toFixed(2)}%"></span>` : ''}${dots}</span></li>`;
+  }).join('');
+  const axis = m.axis.ticks.map(v => `<span class="data-number" style="left:${m.axis.at(v).toFixed(2)}%">${esc(shortBaht(v))}</span>`).join('');
+  const none = m.unpriced.length ? `<p class="hint strip-none">${esc(cap(noUnitPrice()))}: ${m.unpriced.map(g => `<button type="button" class="link-button" data-${g.level}="${esc(g.id)}">${nameHTML(g)}</button> <span class="data-number">${num(g.count)}</span>`).join(' · ')}</p>` : '';
+  element.innerHTML = `<p class="chart-caption">${esc(T(`${DATASET.unitPriceTh} (${unit}) · 1 จุด = 1 ประกาศ กดเพื่อเปิด · ขีดตั้ง = ค่ากลาง · ราคาเพิ่มหนึ่งเท่าตัว = ระยะเท่ากันทั้งแกน`,
+    `${cap(DATASET.unitPriceEn)} (${unit}) · 1 dot = 1 listing, press to open it · upright tick = median · each doubling of the price takes the same distance`))}</p>
+    <div class="strip"><div class="strip-axis" aria-hidden="true"><span></span><span class="strip-ticks">${axis}</span></div><ol class="strip-rows">${lines}</ol></div>${none}`;
+  element.querySelectorAll('[data-listing]').forEach(b => b.addEventListener('click', () => select({type: 'listing', id: b.dataset.listing})));
+  for (const type of ['province', 'district']) element.querySelectorAll(`[data-${type}]`).forEach(b => b.addEventListener('click', () => select({type: type === 'district' ? 'area' : 'province', id: b.dataset[type]})));
+  // One tab stop per row; the arrow keys walk its dots.
+  element.querySelectorAll('.strip-track').forEach(track => track.addEventListener('keydown', e => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    const list = [...track.querySelectorAll('.strip-dot')], next = list[list.indexOf(document.activeElement) + (e.key === 'ArrowRight' ? 1 : -1)];
+    if (!next) return;
+    e.preventDefault();
+    list.forEach(d => { d.tabIndex = d === next ? 0 : -1; });
+    next.focus();
+  }));
+}
+
 function areas(element, model, select, selectedId, unit, national) {
   // Every district of the reading, not only the 20 drawn: the same ramp as the map's district layer.
   const ramp = buildMetricRamp(model.values, {metric: model.metric, unit: unit.one});
-  const price = model.metric === 'price';
   const max = Math.max(1, ...model.areas.map(a => a.value));
-  const other = a => (price ? `${amounts(a.priceN)} · ${listings(a.count)}` : a.priceN >= PRICE_MIN_N ? `${T(DATASET.medianTh, DATASET.medianEn)} ฿${num(Math.round(a.priceMedian))} (${amounts(a.priceN)})` : '');
-  const shown = a => (price ? `฿${num(Math.round(a.value))}` : num(a.value));
+  const other = a => (a.priceN ? `${T(DATASET.medianTh, DATASET.medianEn)} ${num(Math.round(a.priceMedian))} (${fromListings(a.priceN)})` : '');
   const rows = model.areas.map((a, i) => {
     const cls = classify(a.value, ramp);
     const pressed = a.id === selectedId;
     return `<li><button type="button" class="bar-row${pressed ? ' is-selected' : ''}" data-area="${esc(a.id)}" aria-pressed="${pressed}"
-      aria-label="${esc(T(`อันดับ ${i + 1}`, `Rank ${i + 1}`))} · ${esc(place(a))} · ${esc([where(a, national), `${shown(a)} ${unit.one}`, other(a)].filter(Boolean).join(' · '))}">
+      aria-label="${esc(T(`อันดับ ${i + 1}`, `Rank ${i + 1}`))} · ${esc(place(a))} · ${esc([where(a, national), `${num(a.value)} ${unit.one}`, other(a)].filter(Boolean).join(' · '))}">
       <span class="bar-rank data-number" aria-hidden="true">${i + 1}</span>
       <span class="bar-label">${placeHTML(a)}<small>${esc([where(a, national), other(a)].filter(Boolean).join(' · '))}</small></span>
       <span class="bar-track" aria-hidden="true"><span class="bar-fill" style="width:${Math.max(2, Math.round((a.value / max) * 100))}%;background:${cls.fill}"></span></span>
-      <span class="bar-value" aria-hidden="true"><b class="data-number">${esc(shown(a))}</b><small>${esc(price ? T(DATASET.pricePerTh, DATASET.pricePerEn).replace(/^\//, '') : unit.one)}</small></span>
+      <span class="bar-value" aria-hidden="true"><b class="data-number">${num(a.value)}</b><small>${esc(unit.one)}</small></span>
     </button></li>`;
   }).join('');
-  const caption = price
-    ? T(`${DATASET.medianTh}ต่อเขต/อำเภอ · ${num(model.areas.length)} จาก ${districts(model.totalAreas)} ที่มีอย่างน้อย ${num(PRICE_MIN_N)} ราคา · สีเดียวกับแผนที่`,
-      `${cap(DATASET.medianEn)} by district · ${num(model.areas.length)} of ${districts(model.totalAreas)} with at least ${num(PRICE_MIN_N)} asking amounts · same colours as the map`)
-    : T(`${unit.subject}ต่อเขต/อำเภอ · ${num(model.areas.length)} จาก ${districts(model.totalAreas)} · สีเดียวกับแผนที่`,
-      `${cap(unit.subject)} by district · ${num(model.areas.length)} of ${districts(model.totalAreas)} · same colours as the map`);
+  const caption = T(`${unit.subject}ต่อเขต/อำเภอ · ${num(model.areas.length)} จาก ${districts(model.totalAreas)} · สีเดียวกับแผนที่`,
+    `${cap(unit.subject)} by district · ${num(model.areas.length)} of ${districts(model.totalAreas)} · same colours as the map`);
   element.innerHTML = `<p class="chart-caption">${esc(caption)}</p><ol class="chart-bars">${rows}</ol>`;
   element.querySelectorAll('[data-area]').forEach(b => b.addEventListener('click', () => select({type: 'area', id: b.dataset.area})));
 }
@@ -106,23 +135,23 @@ function sources(element, rows) {
 }
 
 /** Render one view into #elementId. Returns an idempotent disposer. */
-export function renderInsightChart({elementId, view = 'areas', rows = [], index, groups, theme, selectedAreaId = '', unit, national = true} = {}, onSelect = () => {}) {
+export function renderInsightChart({elementId, view = 'areas', rows = [], index, groups, theme, selectedAreaId = '', unit, national = true, priceRamp = null} = {}, onSelect = () => {}) {
   const element = document.getElementById(elementId);
   if (!element) return () => {};
   const select = typeof onSelect === 'function' ? onSelect : () => {};
   element.replaceChildren();
   if (theme) element.dataset.chartTheme = theme;
-  const labels = {areas: T(`เขต/อำเภอเรียงตาม${unit.subject}`, `Districts by ${unit.subject}`), mix: T('สถานะประกาศในแต่ละเขต/อำเภอ', 'Listing status in each district'), sources: T('ประกาศตามแหล่งที่พบ', 'Listings by where they were seen')};
+  const labels = {areas: T(`พื้นที่เรียงตาม${unit.subject}`, `Areas by ${unit.subject}`), mix: T('สถานะประกาศในแต่ละเขต/อำเภอ', 'Listing status in each district'), sources: T('ประกาศตามแหล่งที่พบ', 'Listings by where they were seen')};
   element.setAttribute('aria-label', labels[view] || labels.areas);
   if (!Array.isArray(rows) || !rows.length) { empty(element, T('ไม่พบประกาศตามตัวกรอง', 'No listing matches the filters')); return () => element.replaceChildren(); }
   try {
     if (view === 'sources') sources(element, rows);
     else if (view === 'mix') matrix(element, rows, index, groups, select, selectedAreaId);
+    else if (unit.id === 'price') strip(element, rows, index, select, selectedAreaId, priceRamp);
     else {
       const model = buildChartModel(rows, index, groups, {metric: unit.id});
       if (!model.areas.length) {
-        empty(element, unit.id === 'price' ? T(`ยังไม่มีเขต/อำเภอที่มี${DATASET.priceTh}อย่างน้อย ${num(PRICE_MIN_N)} ราคาในตัวกรองนี้`, `No district has at least ${num(PRICE_MIN_N)} asking amounts in this selection yet`)
-          : T('ประกาศในตัวกรองนี้ระบุแค่จังหวัด', 'The listings of this selection name a province only'));
+        empty(element, T('ประกาศในตัวกรองนี้ระบุแค่จังหวัด', 'The listings of this selection name a province only'));
         return () => element.replaceChildren();
       }
       areas(element, model, select, selectedAreaId, unit, national);

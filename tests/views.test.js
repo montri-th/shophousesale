@@ -3,10 +3,11 @@
  *   scope     the default view is every listing; the status filter narrows it; a duplicate is in no scope and stands
  *             under the row it repeats in every list
  *   totals    an area total never adds a duplicate; the areas and the province-only rows add up to the headline
- *   headline  both numbers side by side — listings in the research register · those that pass the sheet's count rule —
- *             in Thai and English, never a number of shophouses on the market
+ *   finding   the first view leads with the price per unit (median, middle half, listings, provinces), then both numbers of
+ *             the register; the count measure leads with those two; never a market price or a number on the market
  *   status    every listing carries its status as the sheet states it, in lists and in its own panel
- *   position  a point that is not the listing's pin is drawn hollow and labelled “position not verified”
+ *   position  a point that is not the listing's pin is drawn hollow and labelled “position not verified” until the map ties
+ *             the listing to a building; the record says how the building was found, or that none was
  *   rights    the page says the sheet has not checked the sources and that the facts show at the owner's request
  *   language  an English view carries no Thai outside a name marked as Thai
  */
@@ -15,12 +16,14 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {load, loadIn, text, ROOT} from './helpers.js';
-import {filterRows, summarize, unitWords, withDuplicates, checkStatus, inCohort, hasPoint, hasPin, isUnverifiedPoint, COHORTS, PRICE_MIN_N, rowName} from '../js/model.js';
+import {filterRows, summarize, unitWords, withDuplicates, checkStatus, inCohort, hasPoint, hasPin, isUnverifiedPoint, COHORTS, rowName, unitPriceOf, isAmountOnly, evidenceText, DEFAULT_METRIC} from '../js/model.js';
 import {summarizeAreas} from '../js/areas.js';
 import {summarizeAreaInsight} from '../js/area-insight.js';
-import {buildOverview, buildAreaProfile, buildListingDetail, checkMixOf, listOrder} from '../js/profile-model.js';
-import {renderOverview, renderArea, renderListing, renderFilterChips, listingList, cohortNoun, REGISTER_NOUN, UNVERIFIED, pointText} from '../js/panel.js';
-import {pointCollection} from '../js/pins.js';
+import {buildOverview, buildAreaProfile, buildListingDetail, buildBuildingProfile, checkMixOf, listOrder} from '../js/profile-model.js';
+import {renderOverview, renderArea, renderListing, renderBuilding, renderFilterChips, listingList, cohortNoun, REGISTER_NOUN, UNVERIFIED, APPROXIMATE, pointText, unitPriceText} from '../js/panel.js';
+import {pointCollection, iconOf, fillOf, tieCollection, TIE_MIN_M} from '../js/pins.js';
+import {isApproximate} from '../js/listing-building.js';
+import {buildFixedRamp} from '../js/scales.js';
 import {buildAreaModel} from '../js/map-layers.js';
 import {buildProvinceModel} from '../js/provinces.js';
 import {buildChartModel, areaMatrix, sourceRanking} from '../js/chart-model.js';
@@ -31,16 +34,17 @@ import {DATASET} from '../js/dataset.js';
 const {data, index, provincesGeo} = load();
 const english = loadIn('en');   // the same rows with the words an English page gives them
 const k = data.meta.counts;
+const look = {metric: 'price', ramp: buildFixedRamp(filterRows(data.rows, {}).map(unitPriceOf))};
 const scope = (f = {}) => filterRows(data.rows, f);
-const ctxOf = (cohort = '', metric = 'count') => {
+const ctxOf = (cohort = '', metric = DEFAULT_METRIC) => {
   const rows = scope({cohort}), every = scope({});
-  return {meta: data.meta, unit: unitWords(metric), index, cohort, hasPrices: data.hasPrices, hasPoints: data.hasPoints, hasFloors: data.hasFloors,
+  return {meta: data.meta, unit: unitWords(metric), index, cohort, hasPrices: data.hasPrices, hasPoints: data.hasPoints, hasFloors: data.hasFloors, fill: r => fillOf(r, look),
     countRule: data.meta.countRule.th, countNote: cohort ? '' : data.meta.show.th, reasons: data.reviewReasons,
     passing: rows.filter(r => r.cohort === 'listed').length,
     checkMix: checkMixOf(every, data.reviewReasons, data.rows.filter(r => r.dupOf).length),
     reasonLabel: id => data.reviewReasons.find(x => x.id === id)?.label || id};
 };
-const overviewOf = (cohort = '', metric = 'count', focusMode = 'auto') => {
+const overviewOf = (cohort = '', metric = DEFAULT_METRIC, focusMode = 'auto') => {
   const rows = scope({cohort});
   const insight = summarizeAreaInsight(rows, index, {metric});
   const focus = focusMode === 'auto' && insight.areaIds.length ? rows.filter(r => insight.areaIds.includes(r.area)) : rows;
@@ -97,23 +101,51 @@ test('totals: districts, provinces, charts and the map model never add a duplica
   }
 });
 
-test('headline: both numbers side by side — the register’s listings and those that pass the sheet’s count rule — never the market', () => {
-  const th = text(overviewOf());
+const aha = html => html.split('<section class="metrics"')[0];
+test('first view: the median price per unit leads, with the middle half, the listings and the provinces behind it, then both numbers of the register', () => {
+  assert.equal(DEFAULT_METRIC, 'price');
+  const p = summarizeAreaInsight(scope({}), index), n = v => Math.round(v).toLocaleString('en-US'), html = overviewOf(), th = text(aha(html));
+  if (p.stats.n) {
+    assert.match(th, new RegExp(`^ข้อค้นพบ · ${DATASET.priceTh} ${n(p.stats.median)} ${DATASET.perUnitTh} · ค่ากลาง`), th.slice(0, 120));
+    if (p.stats.n >= 4) assert.ok(th.includes(`ครึ่งหนึ่งอยู่ระหว่าง ${n(p.stats.q1)}–${n(p.stats.q3)}`), th);
+    assert.ok(th.includes(`จาก ${p.stats.n} ประกาศใน ${p.pricedProvinces} จังหวัด`), th);
+  }
+  if (p.stats.amountOnly) assert.ok(th.includes(`${p.stats.amountOnly} ประกาศบอกราคาทั้งประกาศแต่ไม่ทราบจำนวนคูหา`), 'what the median leaves out is said');
+  if (p.extremes) {
+    for (const a of [p.extremes.low, p.extremes.high]) assert.ok(th.includes(`${n(a.priceMedian)} จาก ${a.priceN} ประกาศ`), a.name);
+    // the lowest and the highest are of the provinces with three prices or more, and the sentence says so: a province with one may be lower
+    assert.ok(th.includes(`เทียบ ${p.extremes.of} จังหวัดที่มีราคา 3 ประกาศขึ้นไป · ค่ากลางต่ำสุด`), th);
+  }
+  // both numbers of the register stand in the same finding
+  assert.ok(th.includes(`${k.listings} รายการในทะเบียนวิจัย · ${k.listed} ผ่านเกณฑ์นับของชีต · ${k.review} รอตรวจ`), th);
+  assert.doesNotMatch(th, /ราคาตลาด|ค่าเช่าตลาด|ราคาเฉลี่ย|ราคาประเมิน|ยังไม่มีพื้นที่|ครบ 5/, 'an asking price, never a market price; no area waits for a fifth price');
+  const en = inEnglish(() => text(aha(overviewOf())));
+  if (p.stats.n) assert.ok(en.includes(`from ${p.stats.n} listing`) && en.includes(DATASET.perUnitEn) && /median/.test(en), en);
+  assert.match(en, new RegExp(`${k.listings} listings in the research register · ${k.listed} pass(es)? the sheet’s count rule · ${k.review} waits? for a check`));
+  assert.doesNotMatch(en, /market/i);
+  // every province with a price is in the list with its n, those without one are said as such
+  const areas = buildProvinceModel(scope({}), provincesGeo, {metric: 'price', priceRamp: look.ramp}).provinces.filter(x => x.count);
+  const listed = text(renderOverview({insight: p, summary: summarize(scope({})), overview: buildOverview(scope({}), index, {groups: data.groups, reasons: data.reviewReasons}), focusMode: 'none', provinces: areas, ctx: ctxOf()}));
+  for (const a of areas) assert.ok(a.priceN ? listed.includes(`จาก ${a.priceN} ประกาศ`) : listed.includes('ยังไม่มีราคาต่อคูหา'), a.name);
+});
+
+test('count measure: both numbers side by side — the register’s listings and those that pass the sheet’s count rule — never the market', () => {
+  const th = text(overviewOf('', 'count'));
   assert.match(th, new RegExp(`^ทะเบียนวิจัย ${k.listings} รายการในทะเบียนวิจัย · ${k.listed} ผ่านเกณฑ์นับของชีต · ${k.review} รอตรวจ`), th.slice(0, 120));
   assert.equal(REGISTER_NOUN(), 'รายการในทะเบียนวิจัย');
-  const en = inEnglish(() => text(overviewOf()));
+  const en = inEnglish(() => text(overviewOf('', 'count')));
   assert.match(en, new RegExp(`^Research register ${k.listings} listings in the research register · ${k.listed} pass(es)? the sheet’s count rule · ${k.review} waits? for a check`), en.slice(0, 140));
   // the first finding is a count of the same total, with its denominator
-  const insight = summarizeAreaInsight(scope({}), index, {});
+  const insight = summarizeAreaInsight(scope({}), index, {metric: 'count'});
   if (insight.areas.length) assert.match(th, new RegExp(`${insight.value} จาก ${k.listings} อยู่ใน`));
   assert.equal(insight.total, k.listings);
   // no headline of any status view reads as the market
-  for (const cohort of ['', 'listed', 'review']) {
-    const head = text(overviewOf(cohort).split('<section class="metrics"')[0]);
-    assert.doesNotMatch(head, /ทั้งตลาด|ทั่วประเทศ|ในประเทศไทยมี|อาคารพาณิชย์ทั้งหมด/, cohort);
-    assert.doesNotMatch(head, /undefined|NaN|null/, cohort);
+  for (const cohort of ['', 'listed', 'review']) for (const metric of ['price', 'count']) {
+    const head = text(aha(overviewOf(cohort, metric)));
+    assert.doesNotMatch(head, /ทั้งตลาด|ทั่วประเทศ|ในประเทศไทยมี|อาคารพาณิชย์ทั้งหมด/, `${cohort} ${metric}`);
+    assert.doesNotMatch(head, /undefined|NaN|null/, `${cohort} ${metric}`);
   }
-  assert.match(text(overviewOf('listed')), new RegExp(`จาก ${k.listed} รายการที่ผ่านเกณฑ์นับของชีต|${k.listed} รายการที่ผ่านเกณฑ์นับของชีต`));
+  assert.match(text(overviewOf('listed', 'count')), new RegExp(`จาก ${k.listed} รายการที่ผ่านเกณฑ์นับของชีต|${k.listed} รายการที่ผ่านเกณฑ์นับของชีต`));
   assert.equal(cohortNoun('review'), 'รายการที่รอตรวจ');
 });
 
@@ -170,24 +202,87 @@ test('position: a point that is not the listing’s pin is drawn hollow and labe
   const fc = pointCollection(withPoints);
   assert.equal(fc.features.length, withPoints.length, 'every recorded point is drawn');
   for (const [i, f] of fc.features.entries()) assert.equal(f.properties.r, hasPin(withPoints[i]) ? 1 : 0, `${withPoints[i].id}: filled only for the listing’s pin`);
-  assert.match(readFileSync(join(ROOT, 'js/pins.js'), 'utf8'), /\['>', \['get', 'r'\], 0\], \['concat', 'listing-cue-'[^\n]*'-hollow'\]/, 'r = 0 takes the hollow icon of the same cue');
+  for (const [i, f] of fc.features.entries()) assert.equal(f.properties.i, iconOf(withPoints[i]) , withPoints[i].id);
+  for (const r of withPoints) assert.equal(/-hollow$/.test(iconOf(r)), !hasPin(r), `${r.id}: hollow is the open outline of the same cue`);
   assert.match(readFileSync(join(ROOT, 'js/pins.js'), 'utf8'), /classList\.toggle\('is-hollow', hollow\)/);
   assert.match(readFileSync(join(ROOT, 'styles.css'), 'utf8'), /\.store-pin\.is-hollow \.cue-shape \{ fill: none;/, 'an outline, never another colour or an opacity');
   assert.match(readFileSync(join(ROOT, 'index.html'), 'utf8'), /id="legend-unverified"/);
   assert.equal(UNVERIFIED(), 'ตำแหน่งยังไม่ยืนยัน');
   assert.equal(inEnglish(() => UNVERIFIED()), 'position not verified');
-  for (const from of ['listing_map', 'team_check', 'road', 'camera']) assert.ok(pointText(from), from);
+  for (const from of ['listing_map', 'team_check', 'road', 'camera', 'named_road', 'landmark', 'coarse']) { assert.ok(pointText(from), from); assert.doesNotMatch(inEnglish(() => pointText(from)), /[\u0E01-\u0E4E]/); }
+  assert.equal(pointText('landmark'), 'จุดประมาณจากสถานที่ใกล้เคียงที่ประกาศระบุ');
   const detailOf = r => buildListingDetail(r, {scopeRows: scope({}), index, groups: data.groups, dups: data.dups, parent: r.dupOf ? data.rows.find(x => x.id === r.dupOf) : null});
   for (const r of withPoints) {
     const html = renderListing(detailOf(r), ctxOf());
     if (hasPin(r)) { assert.doesNotMatch(html, /data-point="unverified"/, r.id); assert.doesNotMatch(text(html), /ตำแหน่งยังไม่ยืนยัน/, r.id); }
-    else { assert.match(html, /data-point="unverified"/, r.id); assert.match(text(html), /ตำแหน่งยังไม่ยืนยัน · (จุดกล้องของภาพถนน|จุดระดับถนน)/, r.id); }
+    else { assert.match(html, isApproximate(r) ? /data-point="approximate"/ : /data-point="unverified"/, r.id); assert.match(text(html), isApproximate(r) ? /ตำแหน่งโดยประมาณ · จุด/ : /ตำแหน่งยังไม่ยืนยัน · จุดกล้องของภาพถนน/, r.id); if (isApproximate(r)) assert.doesNotMatch(text(html), /ตำแหน่งยังไม่ยืนยัน/, r.id); }
+  }
+  // a point estimated from the listing's words says what it is and why no building stands for it
+  const base = data.rows.find(r => hasPoint(r) && !r.cam && !r.signNotFound);
+  assert.deepEqual([APPROXIMATE(), inEnglish(() => APPROXIMATE())], ['ตำแหน่งโดยประมาณ', 'approximate position']);
+  for (const pointFrom of ['road', 'named_road', 'landmark', 'coarse']) {
+    const row = {...base, pointKind: 'unverified', pointFrom, link: null, at: null}, html = renderListing(buildListingDetail(row, {scopeRows: scope({}), index, groups: data.groups}), ctxOf());
+    assert.match(html, /data-point="approximate"/); assert.ok(text(html).includes(pointText(pointFrom))); assert.match(html, /data-building="approximate"/); assert.match(text(html), /จึงยังไม่ผูกกับอาคาร/); assert.match(text(html), /ตำแหน่งโดยประมาณ/); assert.doesNotMatch(text(html), /ตำแหน่งยังไม่ยืนยัน/);
+    assert.equal(/-hollow$/.test(iconOf(row)), true);
   }
   // a listing without a point says so, and is never given one
   const none = data.rows.find(r => !hasPoint(r));
   if (none) { assert.equal(none.latitude, null); assert.match(text(renderListing(detailOf(none), ctxOf())), /ไม่มีจุดบนแผนที่/); }
-  // only a pin is ever joined to a building
-  assert.match(readFileSync(join(ROOT, 'js/app.js'), 'utf8'), /state\.scopeRows\.filter\(r => hasPin\(r\) && within\(r\)\)/);
+  // a mark beside its building is joined to it by a line that ends on the building's outline; no other mark has one
+  const beside = {...base, link: {rule: 'near', id: 'x', key: 'osm:x', distanceM: 9, edge: [100.5, 13.75]}};
+  assert.deepEqual(tieCollection([beside]).features.map(f => f.geometry.coordinates), [[[base.longitude, base.latitude], [100.5, 13.75]]]);
+  for (const link of [null, {...beside.link, distanceM: TIE_MIN_M / 2}, {...beside.link, rule: 'camera'}, {...beside.link, rule: 'inside', edge: undefined}]) assert.equal(tieCollection([{...base, link}]).features.length, 0);
+  // the page never widens what may be tied to a building: one module decides, and the panel says by which rule
+  assert.match(readFileSync(join(ROOT, 'js/app.js'), 'utf8'), /import \{linkListings, canLink, isApproximate, searchPoints\} from '\.\/listing-building\.js'/);
+  // an opened building never fills the map: the camera stops where the row beside it and the street are still in view
+  assert.match(readFileSync(join(ROOT, 'js/app.js'), 'utf8'), /const FOCUS_MAX_ZOOM = 17\.6, FOCUS_FILL = 0\.32;[\s\S]*fill: FOCUS_FILL, maxZoom: FOCUS_MAX_ZOOM/);
+});
+
+test('buildings: the record says how the building was found and that its number is not confirmed, or that none was found; never “this unit”', () => {
+  const every = scope({}), of = (r, building) => renderListing(buildListingDetail(r, {scopeRows: every, index, groups: data.groups, dups: data.dups, building, parent: r.dupOf ? data.rows.find(x => x.id === r.dupOf) : null}), ctxOf());
+  const camera = data.rows.find(r => r.cam && !r.signNotFound), pin = data.rows.find(hasPin);
+  const said = (r, link, others = 0) => { const html = of(r, {key: 'cm:1', link, others}); return {html, text: text(html)}; };
+  if (camera) {
+    const {html, text: t} = said(camera, {rule: 'camera', distanceM: 11.2});
+    assert.match(html, /data-building="camera"/);
+    assert.match(t, /แนวอาคาร : อาคารที่กล้องถนนหันหา · ห่างกล้อง 11 ม\. · ยังไม่ยืนยันเลขที่อาคาร/);
+    assert.doesNotMatch(html, /data-point="unverified"/, 'a listing tied to a building is not labelled “position not verified” any more');
+  }
+  if (pin) {
+    assert.match(said(pin, {rule: 'inside', distanceM: 0}).text, /แนวอาคาร : อาคารที่หมุดตกอยู่ · ยังไม่ยืนยันเลขที่อาคาร/);
+    assert.match(said(pin, {rule: 'near', distanceM: 10.9}, 2).text, /อีก 2 ประกาศในแนวอาคารนี้/);
+    const none = of(pin, {link: null, none: true, others: 0, key: ''});
+    assert.match(none, /data-building="none"/);
+    assert.match(text(none), /ยังไม่พบอาคารในแผนที่ตรงจุดนี้/);
+    assert.doesNotMatch(text(of(pin, null)), /ยังไม่พบอาคาร/, 'nothing is said while the buildings are still being read');
+  }
+  const lost = data.rows.find(r => r.signNotFound);
+  if (lost) assert.match(text(of(lost, null)), /หาป้ายนี้ในภาพถนนซ้ำแล้วไม่พบ จึงไม่ผูกกับอาคารใด/);
+  for (const r of data.rows.slice(0, 20)) assert.doesNotMatch(text(of(r, {key: 'k', link: {rule: 'near', distanceM: 3}, others: 1})), /คูหานี้|this unit/, r.id);
+  const b = buildBuildingProfile({key: 'cm:1', kind: 'cm', heightFrom: 'cm', height: 11, rows: every.slice(0, 2)}, index, data.groups, {dups: data.dups});
+  const html = renderBuilding(b, ctxOf());
+  assert.match(text(html), /ประกาศที่ผูกกับแนวอาคารนี้/);
+  assert.match(text(html), /หนึ่งแนวอาคารมีได้หลายคูหา · ยังไม่ยืนยันเลขที่อาคาร/);
+  assert.match(text(html), /ขอบอาคารจาก CityMETER Building V4/);
+});
+
+test('record and list: what a listing asks comes first, with how it was made and its date', () => {
+  const every = scope({}), of = r => renderListing(buildListingDetail(r, {scopeRows: every, index, groups: data.groups, dups: data.dups}), ctxOf());
+  for (const r of every) {
+    const html = of(r), t = text(html), block = text(html.slice(html.indexOf('class="listing-price"'), html.indexOf('class="fact-chips"'))), item = text(listingList([r], {reasons: data.reviewReasons, fill: ctxOf().fill}));
+    const when = evidenceText(r);
+    assert.ok(block.includes(when.charAt(0).toUpperCase() + when.slice(1)), `${r.id}: the date stands beside the price`);
+    assert.ok(item.includes(when), `${r.id}: and in the list`);
+    if (unitPriceOf(r) != null) {
+      assert.ok(block.includes(`${r.unitAsk.toLocaleString('en-US')} ${DATASET.perUnitTh}`), r.id);
+      assert.ok(item.startsWith(unitPriceText(r.unitAsk)) || item.includes(unitPriceText(r.unitAsk)), r.id);
+      if (r.priceUnits > 1) assert.ok(block.includes(`ทั้งประกาศ ${r.ask.toLocaleString('en-US')} ${DATASET.priceUnitTh} ÷ ${r.priceUnits} คูหา`), r.id);
+    } else if (isAmountOnly(r)) {
+      assert.ok(block.includes(`ทั้งประกาศ ${r.ask.toLocaleString('en-US')} ${DATASET.priceUnitTh}`) && block.includes('ไม่ทราบจำนวนคูหา'), r.id);
+      assert.ok(!block.includes(DATASET.perUnitTh), `${r.id}: a whole amount is never written as a price per unit`);
+    } else assert.ok(block.includes('ไม่ระบุราคา'), r.id);
+    assert.doesNotMatch(t, /ไม่ระบุวันที่/, r.id);
+  }
 });
 
 test('rights: the page says the sheet has not checked the sources, that the facts show at the owner’s request, and what is not shown', () => {
@@ -199,6 +294,9 @@ test('rights: the page says the sheet has not checked the sources, that the fact
     assert.match(section, /ไม่ใช่เพราะแหล่งอนุญาตแล้ว/);
   }
   if (k.withheld) assert.match(section, new RegExp(`ทะเบียนวิจัยมี ${k.masterRows} ประกาศ · ไม่แสดง ${k.withheld} ประกาศจากแหล่งที่ไม่ให้ใช้ภายนอก`));
+  assert.equal(new RegExp(`ตัดออก ${k.removed} ประกาศที่หน้าต้นทางถูกลบแล้ว`).test(section), k.removed > 0, 'listings whose page is gone: their number is said when there are any');
+  const gone = (setting => renderOverview({...setting, ctx: {...ctxOf(), meta: {...data.meta, counts: {...k, removed: 4}}}}))({insight: summarizeAreaInsight(scope({}), index), summary: summarize(scope({})), overview: buildOverview(scope({}), index, {groups: data.groups, reasons: data.reviewReasons}), focusMode: 'none'});
+  assert.match(text(gone), /ตัดออก 4 ประกาศที่หน้าต้นทางถูกลบแล้ว/);
   const en = inEnglish(() => { const h = overviewOf(); return text(h.slice(h.indexOf('data-section="rights"'), h.indexOf('</section>', h.indexOf('data-section="rights"')))); });
   if (data.meta.rights.override) assert.match(en, /at the owner’s request, not because a source has given permission/);
   // nothing of a source that allows no outside use: no name, no row, no bar
@@ -220,7 +318,8 @@ test('every view ends with one provenance line — dataset · source · date · 
   const views = {
     overview: overviewOf(),
     listed: overviewOf('listed'),
-    price: data.hasPrices ? overviewOf('', 'price') : overviewOf(),
+    count: overviewOf('', 'count'),
+    building: renderBuilding(buildBuildingProfile({key: 'osm:1', kind: 'osm', rows: [row]}, index, data.groups), ctxOf()),
     area: renderArea(buildAreaProfile(every, areaId, index, data.groups, {reasons: data.reviewReasons, dups: data.dups}), () => '#213E70', ctxOf()),
     listing: renderListing(buildListingDetail(row, {scopeRows: every, index, groups: data.groups, dups: data.dups}), ctxOf()),
   };
@@ -233,20 +332,21 @@ test('every view ends with one provenance line — dataset · source · date · 
   }
 });
 
-test('measures and missing values: a median only from enough asking amounts; a missing amount, floor or point is said, never 0', () => {
+test('measures and missing values: a median from one price up with its n; a missing price, floor or point is said, never 0', () => {
   const every = scope({});
   const s = summarize(every);
   assert.equal(s.count, k.listings);
   assert.equal(s.listed, k.listed);
-  assert.equal(s.priceN, k.priced);
+  assert.equal(s.priceN, k.unitPriced);
+  assert.equal(s.price.amountOnly, k.amountOnly);
   assert.equal(s.points, every.filter(hasPoint).length);
-  const model = buildAreaModel(every, index, {metric: 'price', cohortAreas: new Set(every.map(r => r.area).filter(Boolean))});
+  const model = buildAreaModel(every, index, {metric: 'price', cohortAreas: new Set(every.map(r => r.area).filter(Boolean)), priceRamp: look.ramp});
   for (const a of model.areas) {
-    if (a.priceN >= PRICE_MIN_N) assert.ok(a.value > 0, `${a.name}: a median from ${a.priceN} amounts`);
-    else if (a.count) assert.equal(a.state, 'no_data', `${a.name}: fewer than ${PRICE_MIN_N} amounts is no data, never a median`);
+    if (a.priceN) assert.ok(a.value > 0, `${a.name}: a median from ${a.priceN}`);
+    else if (a.count) assert.equal(a.state, 'no_data', `${a.name}: listings without a price per unit are no data, never a median`);
   }
   for (const r of data.rows) {
-    if (r.ask === null) assert.ok(!/฿/.test(text(listingList([r], {reasons: data.reviewReasons}))), `${r.id}: no amount is shown where the sheet records none`);
+    if (r.ask === null) { const t = text(listingList([r], {reasons: data.reviewReasons})); assert.match(t, /^ไม่ระบุราคา /, r.id); assert.doesNotMatch(t, /บาท|฿/, `${r.id}: no amount is shown where the sheet records none`); }
     assert.ok(r.name && !/undefined/.test(r.name), r.id);
     assert.equal(rowName(r, data.kinds), r.name);
   }
@@ -258,10 +358,14 @@ test('language: an English view carries no Thai outside a name marked as Thai', 
     const every = filterRows(e.rows, {});
     const areaId = every.find(r => r.area).area;
     const ctx = {...ctxOf(), index: eindex, reasons: e.reviewReasons, countRule: data.meta.countRule.en, countNote: data.meta.show.en, checkMix: checkMixOf(every, e.reviewReasons, k.duplicates)};
-    const insight = summarizeAreaInsight(every, eindex, {});
+    const insight = summarizeAreaInsight(every, eindex, {metric: 'count'});
+    const provinces = buildProvinceModel(every, provincesGeo, {metric: 'price', priceRamp: look.ramp}).provinces.filter(p => p.count);
     const out = [
-      renderOverview({insight, summary: summarize(every), overview: buildOverview(every, eindex, {groups: e.groups, reasons: e.reviewReasons}), focusMode: 'none', ctx}),
-      renderOverview({insight: summarizeAreaInsight(every, eindex, {metric: 'price'}), summary: summarize(every), overview: buildOverview(every, eindex, {groups: e.groups, metric: 'price', reasons: e.reviewReasons}), focusMode: 'none', ctx: {...ctx, unit: unitWords('price')}}),
+      renderOverview({insight, summary: summarize(every), overview: buildOverview(every, eindex, {groups: e.groups, metric: 'count', reasons: e.reviewReasons}), focusMode: 'none', ctx: {...ctx, unit: unitWords('count')}}),
+      renderOverview({insight: summarizeAreaInsight(every, eindex), summary: summarize(every), overview: buildOverview(every, eindex, {groups: e.groups, reasons: e.reviewReasons}), focusMode: 'none', provinces, ctx: {...ctx, unit: unitWords('price')}}),
+      renderBuilding(buildBuildingProfile({key: 'cm:1', kind: 'cm', height: 12, heightFrom: 'cm', rows: every.slice(0, 2)}, eindex, e.groups, {dups: e.dups}), ctx),
+      ...['camera', 'inside', 'near', 'same'].map(rule => renderListing(buildListingDetail(every[0], {scopeRows: every, index: eindex, groups: e.groups, dups: e.dups, building: {key: 'k', others: 2, link: {rule, distanceM: 7}}}), ctx)),
+      renderListing(buildListingDetail(every[0], {scopeRows: every, index: eindex, groups: e.groups, dups: e.dups, building: {key: '', others: 0, link: null, none: true}}), ctx),
       renderArea(buildAreaProfile(every, areaId, eindex, e.groups, {reasons: e.reviewReasons, dups: e.dups}), () => '#213E70', ctx),
       ...withDuplicates(every, e.dups).map(r => renderListing(buildListingDetail(r, {scopeRows: every, index: eindex, groups: e.groups, dups: e.dups, parent: r.dupOf ? e.rows.find(x => x.id === r.dupOf) : null}), ctx)),
       listingList(withDuplicates(every, e.dups), {reasons: e.reviewReasons}),

@@ -6,9 +6,11 @@
  * Families used by this product (selected from metric + unit + denominator), both from
  * Landometer-Design-System-v0.9.7.md machine.analyticalScales (SHA-256 d3085cbc…96):
  *   `count` — listings per area (“ประกาศ”), a total with no denominator.
- *   `price` — the LDS family for a value under one unit and one period (use: appraisal, rent, revenue …): the median
- *             of the asking amounts an area's listings carry, in the dataset's one unit, checked in one round
- *             (DATA_METHOD.md §4). A higher amount is magnitude, not benefit.
+ *   `price` — the LDS family for a value under one unit and one period (use: appraisal, rent, revenue …): the asking
+ *             price per unit of a listing, and the median of an area's listings (DATA_METHOD.md §5). ONE ramp for the
+ *             whole file (buildFixedRamp): built once from the price per unit of every listing, so the same price has the
+ *             same colour on an area, a mark, a tag, a list and the chart, whatever is filtered or framed. A higher
+ *             amount is magnitude, not benefit: the legend says ต่ำ → สูง (lower → higher), never cheap or dear.
  * The EVID-05 treatments (zero outline, no-data ground) are the base `dataState` values for both families.
  *
  * All 41 samples (the family's standing rule: a colour scale always uses the 41 LDS samples; the CityMETER · Shopping
@@ -113,7 +115,44 @@ export function buildRamp(values, {scale = COUNT_SCALE, unit = 'ประกา�
   };
 }
 
-/** The ramp of one reading under a measure (listings → count, asking amount → price). */
+/**
+ * The fixed ramp of a file: every measured value once and for all. A value between two of them (a median of two prices)
+ * takes the sample at the same share of the way between their two samples, rounded to a LUT index — always one of the 41
+ * samples, never a mixed colour. `short` writes the ticks (min · quartiles · median · max); `format` the exact values.
+ */
+export function buildFixedRamp(values, {scale = PRICE_SCALE, unit = '', format = null, short = null} = {}) {
+  const ramp = buildRamp(values, {scale, unit}), measured = (values || []).filter(x => Number.isFinite(x) && x > 0).sort((a, b) => a - b);
+  const model = {...ramp, method: 'rank-fixed', fixed: true, format: format || ramp.format};
+  const n = measured.length, at = share => measured[Math.max(0, Math.ceil(share * n) - 1)];
+  const middle = n ? (n % 2 ? measured[n >> 1] : (measured[(n >> 1) - 1] + measured[n >> 1]) / 2) : null;
+  return {...model, median: middle, ticks: fixedTicks(n ? [[measured[0], 'min'], [at(0.25), ''], [middle, 'median'], [at(0.75), ''], [measured[n - 1], 'max']] : [], model, short || format || ramp.format)};
+}
+/** LUT index of a value on a fixed ramp. */
+export function sampleOf(value, model) {
+  const levels = model.levels;
+  if (!levels?.length) return RAMP_STEPS - 1;
+  if (value <= levels[0].value) return levels[0].index;
+  if (value >= levels.at(-1).value) return levels.at(-1).index;
+  let i = 0;
+  while (levels[i + 1].value <= value) i++;
+  const a = levels[i], b = levels[i + 1];
+  return Math.round(a.index + ((value - a.value) / (b.value - a.value)) * (b.index - a.index));
+}
+/** Ticks of a fixed ramp at their own samples: the lowest, the median and the highest always (key), the quartiles where they fit. */
+function fixedTicks(picks, model, short, {widthPx = RAMP_MIN_WIDTH, gapPx = 5} = {}) {
+  const list = picks.map(([value, role]) => ({value, role, key: Boolean(role), index: sampleOf(value, model), label: short(value)}));
+  const per = widthPx / RAMP_STEPS;
+  const box = t => { const x = (t.index + 0.5) * per, w = tickLabelWidth(t.label); return t.index <= 2 ? [x - 2, x - 2 + w] : t.index >= RAMP_STEPS - 3 ? [x + 2 - w, x + 2] : [x - w / 2, x + w / 2]; };
+  const apart = (a, b) => box(a)[1] + gapPx <= box(b)[0] || box(b)[1] + gapPx <= box(a)[0];
+  const kept = [];
+  for (const t of [...list.filter(x => x.key), ...list.filter(x => !x.key)]) {
+    if (kept.some(k => k.value === t.value)) continue;
+    if (t.key || kept.every(k => apart(k, t))) kept.push(t);
+  }
+  return kept.sort((a, b) => a.index - b.index || a.value - b.value);
+}
+
+/** The ramp of one reading under a measure (listings → count, a price → price). */
 export const buildMetricRamp = (values, {metric = 'count', unit = 'ประกาศ'} = {}) => buildRamp(values, {scale: scaleFor(metric), unit});
 /** The count ramp (count family) of one reading. */
 export const buildCountRamp = (values, {unit = 'ประกาศ'} = {}) => buildRamp(values, {scale: COUNT_SCALE, unit});
@@ -123,8 +162,8 @@ export const buildCountRamp = (values, {unit = 'ประกาศ'} = {}) => bu
  * phone dock (0.3.5) — hides the ticks that would touch at its own width when it renders (js/app.js#spaceTicks).
  */
 export const RAMP_MIN_WIDTH = 204;
-/** Width of a tick label at 11 px tabular figures (px): digits 6.2, separators 3, anything else 6.6. */
-export const tickLabelWidth = label => [...String(label)].reduce((w, c) => w + (/\d/.test(c) ? 6.2 : /[.,]/.test(c) ? 3 : 6.6), 0);
+/** Width of a tick label at 12 px tabular figures (px): digits 6.8, separators 3.3, anything else 7.2. */
+export const tickLabelWidth = label => [...String(label)].reduce((w, c) => w + (/\d/.test(c) ? 6.8 : /[.,]/.test(c) ? 3.3 : 7.2), 0);
 
 /**
  * Legend ticks: the lowest and highest values plus the values nearest samples 10, 20 and 30, each placed at its
@@ -183,6 +222,7 @@ export function classify(value, model, state = 'measured') {
   const fmt = model?.format || String;
   if (value <= 0) return {state: 'measured_zero', fill: model.zero.fill, ink: model.zero.ink, outline: model.zero.outline, label: '0'};
   if (!model.levels?.length) { const top = (model.lut || COUNT_SCALE.lut)[40]; return {state: 'measured', fill: top, ink: inkFor(top), label: fmt(value), index: 40, plate: needsPlate(top)}; }
+  if (model.fixed) { const index = sampleOf(value, model), fill = model.lut[index]; return {state: 'measured', fill, ink: inkFor(fill), label: fmt(value), index, plate: needsPlate(fill)}; }
   const level = levelOf(value, model.levels);
   return {state: 'measured', fill: level.fill, ink: level.ink, label: fmt(value), index: level.index, plate: needsPlate(level.fill)};
 }
@@ -199,8 +239,9 @@ export function rampLegendHTML(model, {zero = false, zeroTitle = ''} = {}) {
   const fmt = model.format || String;
   const cells = model.lut.map((c, i) => `<i style="background:${c}" data-step="${i}"></i>`).join('');
   const edge = i => (i <= 2 ? ' is-start' : i >= model.steps - 3 ? ' is-end' : '');
-  const ticks = model.ticks.map(t => `<span class="ramp-tick${edge(t.index)}" style="left:${(((t.index + 0.5) / model.steps) * 100).toFixed(2)}%">${escHTML(t.label)}</span>`).join('');
+  const ticks = model.ticks.map(t => `<span class="ramp-tick${edge(t.index)}${t.key ? ' is-key' : ''}"${t.role ? ` data-role="${t.role}"` : ''} style="left:${(((t.index + 0.5) / model.steps) * 100).toFixed(2)}%">${escHTML(t.label)}</span>`).join('');
   const name = T(`${model.steps} ระดับสีตามลำดับค่า ต่ำสุด ${fmt(model.min)} สูงสุด ${fmt(model.max)} ${model.unit}`, `${model.steps} colour steps by rank of value, lowest ${fmt(model.min)}, highest ${fmt(model.max)} ${model.unit}`);
   const zeroSwatch = zero ? `<span class="legend-step ramp-zero"${zeroTitle ? ` title="${escHTML(zeroTitle)}"` : ''}><i class="legend-zero" style="background:${model.zero.fill}" aria-hidden="true"></i>0</span>` : '';
-  return `<span class="legend-ramp" role="img" aria-label="${escHTML(name)}"><span class="ramp-bar" aria-hidden="true">${cells}</span><span class="ramp-ticks" aria-hidden="true">${ticks}</span></span>${zeroSwatch}`;
+  const ends = model.fixed ? [`<span class="ramp-dir" aria-hidden="true">${escHTML(T('ต่ำ', 'Lower'))}</span>`, `<span class="ramp-dir" aria-hidden="true">${escHTML(T('สูง', 'Higher'))}</span>`] : ['', ''];
+  return `${ends[0]}<span class="legend-ramp" role="img" aria-label="${escHTML(name)}"><span class="ramp-bar" aria-hidden="true">${cells}</span><span class="ramp-ticks" aria-hidden="true">${ticks}</span></span>${ends[1]}${zeroSwatch}`;
 }
