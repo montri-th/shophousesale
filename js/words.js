@@ -28,6 +28,17 @@ export const num = n => (lang === 'en' ? NUMBER_EN : NUMBER_TH).format(n);
 /** A measure that may carry decimals (floors 3.5, land 22.4). */
 export const dec = n => (lang === 'en' ? DECIMAL_EN : DECIMAL_TH).format(n);
 
+/**
+ * An amount of baht in the short form of map tags, chart axes and legends: 5,500 · 12,000 · 3.6 ล. (3.6M). The exact amount
+ * stands beside it in the title and in every list.
+ */
+export function shortBaht(v) {
+  if (!Number.isFinite(v)) return '';
+  if (v < 999500) return num(Math.round(v));
+  const millions = dec(Math.round(v / 1e5) / 10);
+  return lang === 'en' ? `${millions}M` : `${millions} ล.`;
+}
+
 const MONTHS_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** "18 ธ.ค. 2569" / "18 Dec 2026" from YYYY-MM-DD; "เม.ย. 2569" / "Apr 2026" from YYYY-MM; '' for anything else. */

@@ -3,21 +3,23 @@
  *
  * Every profile reads `scopeRows` (filters before any area selection, the cohort among them) so ranks and comparisons
  * keep the whole selection as reference. A row is one listing of the research master (01_LISTINGS); the default measure
- * is listings (“ประกาศ”), the other the median of the asking amounts the rows carry (n stated, a median from
- * PRICE_MIN_N amounts). District membership is the production code the build matched from the sheet's own district name;
+ * is the median asking price per unit (from one listing up, n and range stated), the other listings (“ประกาศ”). District
+ * membership is the production code the build matched from the sheet's own district name;
  * nothing is joined by a name or a distance here, and a row is never moved by its point. `scopeRows` never holds a
  * duplicate (js/model.js inCohort): a list adds the duplicates under the rows they repeat (`dups`), a total never does.
  */
-import {mixOf, sizeMixOf, tierMixOf, hasPoint, hasPin, valueOf, priceStats, withDuplicates} from './model.js';
+import {mixOf, sizeMixOf, tierMixOf, hasPoint, hasPin, valueOf, priceStats, unitPriceOf, isAmountOnly, withDuplicates, DEFAULT_METRIC} from './model.js';
 import {summarizeAreas, byMetric, levelWords} from './areas.js';
 
-/** Lists: a listing still showing first, then the day it was checked (latest first), then its id. */
-export const listOrder = (a, b) => a.group - b.group || (a.checked < b.checked ? 1 : a.checked > b.checked ? -1 : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-/** Price lists: the highest asking amount first, then the list order. */
-export const priceOrder = (a, b) => (b.ask || 0) - (a.ask || 0) || listOrder(a, b);
+/**
+ * Lists and the table: by price per unit, the highest first; then the listings whose amount is for unknown units, by amount;
+ * then those that state no amount. Equal ones: the newest evidence first, then the id.
+ */
+const priceRank = r => (unitPriceOf(r) != null ? 0 : isAmountOnly(r) ? 1 : 2);
+export const listOrder = (a, b) => priceRank(a) - priceRank(b) || (unitPriceOf(b) ?? b.ask ?? 0) - (unitPriceOf(a) ?? a.ask ?? 0) || (a.date < b.date ? 1 : a.date > b.date ? -1 : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 /** Districts of a selection ranked by the measure (ties: the other figures, then name). */
-export function rankAreas(rows, index, {province = '', metric = 'count'} = {}) {
+export function rankAreas(rows, index, {province = '', metric = DEFAULT_METRIC} = {}) {
   return summarizeAreas(rows, index, {province}).map(a => ({...a, value: valueOf(a, metric)})).sort(byMetric(metric));
 }
 
@@ -68,7 +70,7 @@ export function checkMixOf(rows, reasons = [], duplicates = 0) {
   return {total: rows.length, listed, waiting: rows.length - listed, waits, duplicates};
 }
 
-export function buildOverview(scopeRows, index, {province = '', groups = [], metric = 'count', reasons = []} = {}) {
+export function buildOverview(scopeRows, index, {province = '', groups = [], metric = DEFAULT_METRIC, reasons = []} = {}) {
   return {ranking: rankAreas(scopeRows, index, {province, metric}), unplaced: unplacedOf(scopeRows),
     mix: mixOf(scopeRows, groups), sizes: sizeMixOf(scopeRows), tiers: tierMixOf(scopeRows), sources: sourcesOf(scopeRows),
     review: reviewMixOf(scopeRows, reasons), count: scopeRows.length, price: priceStats(scopeRows)};
@@ -81,7 +83,7 @@ export function buildOverview(scopeRows, index, {province = '', groups = [], met
  */
 const selectionState = (count, inCohort) => (count ? 'measured' : inCohort ? 'measured_zero' : 'out_of_scope');
 
-export function buildAreaProfile(scopeRows, areaId, index, groups, {metric = 'count', cohortAreas = null, reasons = [], dups = null} = {}) {
+export function buildAreaProfile(scopeRows, areaId, index, groups, {metric = DEFAULT_METRIC, cohortAreas = null, reasons = [], dups = null} = {}) {
   const area = index.byId.get(areaId);
   if (!area) return null;
   const ranking = rankAreas(scopeRows, index, {metric});
@@ -104,7 +106,7 @@ export function buildAreaProfile(scopeRows, areaId, index, groups, {metric = 'co
     rank: nat.rank, rankOf: nat.of, rankTied: nat.tied,
     rankProvince: prv.rank, rankProvinceOf: prv.of, rankProvinceTied: prv.tied,
     provinceCount: provinceRows.length, share: provinceRows.length ? (mine.length / provinceRows.length) * 100 : null,
-    price: priceStats(mine), provincePrice: priceStats(provinceRows), priceRows: mine.filter(r => r.ask).sort(priceOrder),
+    price: priceStats(mine), provincePrice: priceStats(provinceRows),
     points: mine.filter(hasPoint).length, pins: mine.filter(hasPin).length, ...mixOf(mine, groups), sizes: sizeMixOf(mine), tiers: tierMixOf(mine), sources: sourcesOf(mine),
     review: reviewMixOf(mine, reasons), check: checkMixOf(mine, reasons),
     // The list: the district's rows, each followed by the duplicates the sheet groups under it (never in `count`).
@@ -113,8 +115,8 @@ export function buildAreaProfile(scopeRows, areaId, index, groups, {metric = 'co
 }
 
 /**
- * A building the map draws, with the rows whose pins fall inside it (building-join.js):
- * sel = {key, kind: 'osm', rows, height}. Not a venue: no name, and the pin is the listing's own, never a survey.
+ * A building the map draws, with the rows tied to it (js/listing-building.js: the building a street camera faces, or the
+ * one at a listing's point): sel = {key, kind: 'osm' | 'cm', rows, height}. Not a venue: no name, no house number.
  */
 export function buildBuildingProfile(sel, index, groups, {dups = null} = {}) {
   if (!sel?.rows?.length) return null;
@@ -126,7 +128,7 @@ export function buildBuildingProfile(sel, index, groups, {dups = null} = {}) {
     ...mixOf(rows, groups)};
 }
 
-/** Listing detail: its district, its group, the building its pin falls in, and the other rows of the scope in its district. */
+/** Listing detail: its district, its group, the building it is tied to, and the other rows of the scope in its district. */
 export function buildListingDetail(row, {scopeRows, index, groups, building = null, dups = null, parent = null}) {
   if (!row) return null;
   const area = row.area ? index.byId.get(row.area) || null : null;

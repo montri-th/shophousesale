@@ -10,11 +10,11 @@
  * Membership is the row's own: the district the build matched from the sheet's own district name (row.admin). Nothing is
  * re-assigned here by a point.
  *
- * The figures per district: listings (LDS `count`, a total) and the median of the asking amounts its rows carry (LDS
- * `price`, with n; a median only from PRICE_MIN_N amounts). No ratio to the district's area or population is drawn:
- * listings per area would read as a density or a market measure it is not.
+ * The figures per district: the median asking price per unit of its rows (LDS `price`, from one price up, always with n and
+ * the range) and listings (LDS `count`, a total). No ratio to the district's area or population is drawn: listings per
+ * area would read as a density or a market measure it is not.
  */
-import {priceStats, PRICE_MIN_N} from './model.js';
+import {priceStats} from './model.js';
 import {T} from './words.js';
 
 const km2 = sqm => (Number.isFinite(sqm) && sqm > 0 ? sqm / 1e6 : null);
@@ -65,7 +65,7 @@ function stats(rows) {
   let points = 0;
   for (const r of rows) if (Number.isFinite(r.latitude)) points++;
   const price = priceStats(rows);
-  return {points, priceN: price.n, priceMedian: price.median};
+  return {points, priceN: price.n, priceMedian: price.median, priceMin: price.min, priceMax: price.max, amountOnly: price.amountOnly};
 }
 
 /**
@@ -86,10 +86,10 @@ export function summarizeAreas(rows, index, {includeEmpty = false, province = ''
 
 const COLLATOR = new Intl.Collator('th');
 const tail = (a, b) => COLLATOR.compare(a.name, b.name) || String(a.id).localeCompare(String(b.id));
-/** Stable ordering by count (desc), then asking amounts, then name. */
+/** Stable ordering by count (desc), then prices, then name. */
 export const byCount = (a, b) => b.count - a.count || (b.priceN ?? 0) - (a.priceN ?? 0) || tail(a, b);
-/** Median asking amount (desc) among areas with at least PRICE_MIN_N of them; the others after, by n, then name. */
-const priceOf = a => (a.priceN >= PRICE_MIN_N && Number.isFinite(a.priceMedian) ? a.priceMedian : -1);
+/** Median price per unit (desc); the areas without one after, by their listings, then name. */
+const priceOf = a => (a.priceN > 0 && Number.isFinite(a.priceMedian) ? a.priceMedian : -1);
 export const byPrice = (a, b) => priceOf(b) - priceOf(a) || (b.priceN ?? 0) - (a.priceN ?? 0) || b.count - a.count || tail(a, b);
 /** The ordering of a measure ('count' | 'price'). */
 export const byMetric = metric => (metric === 'price' ? byPrice : byCount);

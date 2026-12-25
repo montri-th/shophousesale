@@ -12,17 +12,18 @@
  *   baseRows  — scopeRows narrowed by the selected เขต/อำเภอ (if any).
  *   rows      — baseRows narrowed by the district focus (if any): pins with detail, counters, the table.
  *
- * Measure (DATA_METHOD.md §4, state.metric): `count` (default) = listings (“ประกาศ”, LDS `count`); `price` = the
- * median of the asking amounts an area's rows carry (LDS `price`; a median from PRICE_MIN_N amounts, else the area
- * reads no_data with its n). The map, the legend, the labels, the Aha, the ranks and the district chart read the same
- * measure. The switch shows only when the data carries an asking amount that may be published.
+ * Measure (DATA_METHOD.md §5, state.metric): `price` (default) = the asking price per unit (คูหา) of a listing, and the
+ * median of an area's listings from one price up, always with how many (LDS `price`); `count` = listings (“ประกาศ”, LDS
+ * `count`). The map, the legend, the tags, the Aha, the ranks and the chart read the same measure. Prices take their colour
+ * from ONE ramp built from every listing of the file (state.priceRamp): the same price has the same colour on an area, a
+ * mark, a tag, a list and the chart, whatever is filtered. The switch shows only when the data carries a price per unit.
  *
- * District focus has three modes (state.focusAreaIds / state.autoFocus):
- *   auto     — default: up to three เขต/อำเภอ with the most of the measure in the one province that holds the most of
- *              it at district level (a tie joins while the focus stays ≤ 4), so the first screen is one coherent 3D
- *              city scene. When no single province leads there is no focus and the country is shown.
- *   explicit — ?areas=a,b,c chosen by the user.
- *   none     — ?areas=all: every district filled, nothing quiet.
+ * First view: the country, framed to the provinces that hold listings, each with its price tag — every area comparable, none
+ * quiet. A district focus is a choice (state.focusAreaIds / state.autoFocus):
+ *   none     — default.
+ *   auto     — ?focus=top, “โฟกัส” on the count measure: up to three เขต/อำเภอ with the most listings in the one province that
+ *              holds the most at district level (a tie joins while the focus stays ≤ 4).
+ *   explicit — ?focus=a,b,c chosen by the user.
  *
  * National scale: the area index (data/area-index.json) has every district without geometry, so ranks, panels,
  * charts and camera fits work at once; outlines arrive per province (js/frames.js) for the provinces that hold a row
@@ -35,14 +36,16 @@
  * the province frames carry the reading — except with a จังหวัด filter: that province shows its own เขต/อำเภอ at every
  * zoom (province view) and is fitted whole.
  *
- * Buildings: the pins of the scope are joined to the focus-tier footprints the map draws from OpenStreetMap
- * (js/shell/building-join.js; pieces of one building cut by a tile edge are one building). A building is a click
- * target: its one listing, else the building panel. The building being looked at — the open building, the open
- * listing's building (focusTarget) — is drawn over every other building (x-ray, js/shell/venue-xray.js), the focus
- * buildings in front of it turn see-through, and the camera looks at it in two-point perspective, zoomed to fit the
- * free part of the map, from every way in (frameFocus; the family's building camera). Only the listing's own pin is
- * joined to a building; a point the sheet has not verified (road level, or the camera position of a street image) is
- * drawn hollow, is never joined, and opening its listing moves the map to the point in plan view.
+ * Buildings: each listing on view is tied to one building the map draws (js/listing-building.js): the building the street
+ * camera that saw its sign faces — a ray from the camera along its heading — or the one its point stands in or nearest to
+ * within a short reach; none otherwise. The buildings are the focus tier's (js/massing.js): OpenStreetMap first, CityMETER
+ * Building V4 where OpenStreetMap has none, read through the building-unit files CityMETER · Office publishes on the same
+ * site (UNITS_FROM), round every listing on view. The reading is display only: it moves the listing's marker to the front of
+ * the building, draws the building in the data colour, makes it a click target (its one listing, else the building panel) and
+ * is said in the record with how it was found; it is never stored, never an address and never changes a count. The building
+ * being looked at is drawn over every other building (x-ray, js/shell/venue-xray.js), the focus buildings in front of it turn
+ * see-through, and the camera looks at it in two-point perspective, zoomed to fit the free part of the map, from every way in
+ * (frameFocus; the family's building camera). A listing no building is found for keeps its mark on its point, in plan view.
  *
  * Map clicks, in order: focus pin → the building being looked at (x-ray: frame again) → focus building → below
  * PROVINCE_FILL_MAX_ZOOM a เขต/อำเภอ of the selected จังหวัด, else a province → เขต/อำเภอ (`area-hit`, every zoom from
@@ -55,34 +58,37 @@
  * translated by the shell from js/lang-en.js.
  */
 import {registerDataNames} from './lang.js';
-import {provinces as provinceList, provinceByCode, provinceCodeFrom, provinceName, setProvinces, decodeDataset, filterRows, summarize, hasPoint, hasPin, withDuplicates, checkStatus, COHORTS, unitWords, SIZE_BANDS, pinRadius, priceStats, PRICE_MIN_N} from './model.js';
+import {provinces as provinceList, provinceByCode, provinceCodeFrom, provinceName, setProvinces, decodeDataset, filterRows, summarize, hasPoint, isUnverifiedPoint, isPlaced, markerOf, unitPriceOf, evidenceText, fromListings, noUnitPrice, withDuplicates, checkStatus, COHORTS, unitWords, SIZE_BANDS, pinRadius, priceStats, PRICE_FEW_N, DEFAULT_METRIC} from './model.js';
 import {buildAreaIndex, areaLabel, areaLabelTh, areaLocator, recordBounds} from './areas.js';
 import {summarizeAreaInsight, filterAreaRows} from './area-insight.js';
 import {renderInsightChart} from './charts.js';
 import {loadMapLibrary} from './shell/vendors.js';
-import {installBranchPins, DETAIL_MIN_ZOOM} from './pins.js';
-import {installAreaLayers, installAreaLabels, buildAreaModel, setFillSwitchZoom, AREA_MIN_ZOOM, PROVINCE_VIEW_MIN_ZOOM, FILL_MAX_ZOOM} from './map-layers.js';
+import {installBranchPins, fillOf, DETAIL_MIN_ZOOM} from './pins.js';
+import {installAreaLayers, installAreaLabels, buildAreaModel, setFillSwitchZoom, fillSwitchZoom, AREA_MIN_ZOOM, PROVINCE_VIEW_MIN_ZOOM, FILL_MAX_ZOOM} from './map-layers.js';
 import {installProvinceLayers, buildProvinceModel, PROVINCE_FILL_MAX_ZOOM, PROVINCE_LABEL_MAX_ZOOM} from './provinces.js';
 import {createFrameStore, provinceLocator} from './frames.js';
+import {comparePrices} from './price-compare.js';
 import {buildOverview, buildAreaProfile, buildListingDetail, buildBuildingProfile, checkMixOf, listOrder} from './profile-model.js';
-import {renderOverview, renderArea, renderBuilding, renderListing, renderFilterChips, nameHTML, siteShort, listings, cohortNoun, REGISTER_NOUN, UNVERIFIED, esc, num, words, priceText} from './panel.js';
-import {joinBuildings, nearestBuilding} from './shell/building-join.js';
+import {renderOverview, renderArea, renderBuilding, renderListing, renderFilterChips, nameHTML, siteShort, listings, cohortNoun, REGISTER_NOUN, UNVERIFIED, HOUSE_NOT_CONFIRMED, esc, num, words, amountText, amountHTML, madeText, buildingText, rangeText, APPROXIMATE} from './panel.js';
+import {joinBuildings, interiorOf} from './shell/building-join.js';
+import {linkListings, canLink, isApproximate, searchPoints} from './listing-building.js';
+import {createBuildingUnitStore, cmTileUrl, CM_ATTRIBUTION} from './shell/building-units.js';
 import {buildMapStyle, basemapPalette, TILEJSON_URL, MASSING_BEFORE, VENUE_XRAY_BEFORE} from './shell/map-style.js';
 import {installMassing, outerRings} from './massing.js';
-import {presetFor, applyPreset, fitPitched, fitBuilding, twoPointBearing, screenBounds, groundAt, BUILDING_MAX_ZOOM} from './shell/camera.js';
+import {presetFor, applyPreset, fitPitched, fitBuilding, twoPointBearing, screenBounds, groundAt} from './shell/camera.js';
 import {installVenueXray} from './shell/venue-xray.js';
 import {guardRetainedTiles, guardElevationFreeze, mapBudget, budgetPixelRatio, watchContext} from './shell/maplibre-guard.js';
 import {buildBreadcrumb, renderBreadcrumb, breadcrumbText} from './breadcrumb.js';
-import {rampLegendHTML} from './scales.js';
+import {buildFixedRamp, rampLegendHTML, sampleOf} from './scales.js';
 import {cueMarkup} from './cues.js';
-import {installListingLabels} from './labels.js';
+import {installListingLabels, TAG_MIN_ZOOM} from './labels.js';
 import {installTerrain, TERRAIN} from './shell/terrain.js';
 import {createCodec, createNavigator} from './shell/url.js';
 import {LANG} from './shell/i18n.js';
 import {trendAt, contextFile, contextDoc, validTrend, trendBlocks, trendSource, trendLabel} from './trend-view.js';
 import {pageTitle} from './shell/title.js';
 import {DATASET} from './dataset.js';
-import {T, EN, plural, dec, dateText} from './words.js';
+import {T, EN, plural, dec, shortBaht} from './words.js';
 
 const $ = id => document.getElementById(id);
 const FIELDS = ['search', 'cohort', 'group', 'size', 'province'];
@@ -93,6 +99,12 @@ const BANGKOK = {center: [100.56, 13.735], zoom: 11.5};
 const RELEASE = (() => { try { return new URL(import.meta.url).searchParams.get('v') || ''; } catch { return ''; } })();
 const THEME_KEY = 'citymeter-shophousesale-theme';
 const COLLATOR = new Intl.Collator('th');
+/**
+ * Which อปท. draw CityMETER Building V4 (js/shell/building-units.js): the files CityMETER · Office publishes, read by relative
+ * URL as every data fetch is — the demos stand side by side on the CityMETER Pages site and on GitHub Pages. This
+ * repository carries no copy. A site without them (a 404) draws OpenStreetMap buildings alone and says nothing.
+ */
+const UNITS_FROM = '../office/data/building-units/';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mobilePortrait = () => matchMedia('(max-width: 760px) and (orientation: portrait)').matches;
 
@@ -102,15 +114,17 @@ const state = {
   // The cohort on view before the other filters: its rows, and the districts and provinces that hold one (the
   // dataset's coverage: an area outside it is out of scope, never a zero).
   cohortKey: null, cohortRows: [], cohortAreas: new Set(), cohortProvinces: new Set(), checkMix: null,
-  view: 'areas', page: 0, metric: 'count',
-  focusAreaIds: [], autoFocus: true, focusIds: [], selectedArea: '', selectedId: '',
+  view: 'areas', page: 0, metric: DEFAULT_METRIC, priceRamp: null,
+  focusAreaIds: [], autoFocus: false, focusIds: [], selectedArea: '', selectedId: '',
   panel: {mode: 'overview', id: ''}, history: [],
   map: null, loaded: false, mapTheme: '', popup: null, initialCameraDone: false, tileTemplate: '',
   view3d: true, showAreas: true,
   pins: null, massing: null, areaLayers: null, labels: null, areaModel: null,
   provinceLayers: null, provinceLabels: null, provinceModel: null, rowById: new Map(),
   scopeKey: '', join: null, buildingSel: null, labelView: new Map(), renderedSig: '', locateArea: null, locateProvince: null,
-  blueBuildings: false, lastPreset: '',
+  blueBuildings: false, lastPreset: '', buildingUnits: null,
+  // Listings × buildings: the rows the focus tier was last asked to surround, and those its last result answers for.
+  massingRows: new Set(), readRows: new Set(), byBuilding: new Map(),
   // Building camera: the x-ray solid, what was framed last ({id, key, refits}) and whether the user moved the map since.
   xray: null, framed: null, userCamera: false,
   // The area's context series (js/trend-view.js): documents by file, the files that failed, the chosen range.
@@ -136,8 +150,12 @@ const areaById = id => state.index.byId.get(id) || null;
 const provinceRecord = code => state.index.provinceById.get(code) || null;
 // Null-safe: an embedding page or extension may detach the tray while map callbacks are still queued.
 const bottomSpace = () => ($('insights')?.getBoundingClientRect().height ?? 0) + 12;
+/** How much of the map's foot an open phone sheet covers (px; 0 without one): no label is placed under it. */
+const sheetSpace = () => (sheetOpen() ? Math.max(0, $('map').getBoundingClientRect().bottom - (window.innerHeight - $('panel').offsetHeight) + 6) : 0);
 /** Area/province labels also keep clear of the map attribution (its live height is --attrib-height on .map-panel). */
-const labelBottomSpace = () => { const panel = document.querySelector('.map-panel'); return bottomSpace() + (panel ? parseFloat(getComputedStyle(panel).getPropertyValue('--attrib-height')) || 0 : 0); };
+const labelBottomSpace = () => { const panel = document.querySelector('.map-panel'); return Math.max(sheetSpace(), bottomSpace() + (panel ? parseFloat(getComputedStyle(panel).getPropertyValue('--attrib-height')) || 0 : 0)); };
+/** Every label host places its labels again (the free part of the map changed: a tray, a sheet). */
+function layoutLabels() { for (const k of ['pins', 'labels', 'provinceLabels', 'listingLabels']) state[k]?.layout(); }
 const activeFilterCount = f => FIELDS.filter(k => f[k]).length;
 const overviewPanel = () => ({mode: 'overview', id: ''});
 const announce = text => { $('announcement').textContent = text; };
@@ -148,20 +166,27 @@ const animate = () => !reduced();
 const cssVar = (name, fallback = '') => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 /** The building being looked at (building mode): {key, kind, footprint, rows, height}. */
 const currentBuilding = () => (state.panel.mode === 'building' ? state.buildingSel : null);
+/** How marks are coloured on the measure (js/pins.js). */
+const look = () => ({metric: state.metric, ramp: state.priceRamp});
+/** The colour of a listing in a list, a tag or its record: the one its mark has. */
+const fillOfRow = r => (state.metric === 'price' ? fillOf(r, look()) : '');
+/** A listing the map has read round and found no building for. */
+const noBuilding = r => Boolean(r) && !r.link && state.readRows.has(r.id);
 /**
- * A building and a listing with a pin are looked at in two-point perspective (eye), framed to the free part of the
- * map (the family's building camera: the building on view is always shown in two-point perspective, zoomed to fit).
+ * A building, and a listing whose building is known or still being read, are looked at in two-point perspective (eye),
+ * framed to the free part of the map (the family's building camera: the building on view is always shown in two-point
+ * perspective, zoomed to fit). A listing without a building is looked at on its point, from above.
  */
-const twoPoint = () => state.panel.mode === 'building' || (state.panel.mode === 'listing' && hasPin(rowById(state.panel.id)));
+const twoPoint = () => { if (state.panel.mode === 'building') return true; const r = state.panel.mode === 'listing' ? rowById(state.panel.id) : null; return Boolean(r) && canLink(r) && !noBuilding(r); };
 const cameraPreset = () => presetFor({view3d: state.view3d, mode: state.panel.mode === 'overview' ? 'overview' : 'detail', twoPoint: twoPoint()});
 
 function saveURL() {
   const f = values(), p = new URLSearchParams();
   for (const [k, v] of Object.entries(f)) if (v) p.set(k, v);
-  if (state.metric !== 'count') p.set('metric', state.metric);
+  if (state.metric !== DEFAULT_METRIC) p.set('metric', state.metric);
   if (state.selectedArea) p.set('area', state.selectedArea);
   if (state.focusAreaIds.length) p.set('areas', state.focusAreaIds.join(','));
-  else if (!state.autoFocus) p.set('areas', 'all');
+  else if (state.autoFocus) p.set('areas', 'top');
   if (state.view !== 'areas') p.set('view', state.view);
   if (state.panel.mode === 'listing' && state.panel.id) p.set('listing', state.panel.id);
   if (!state.view3d) p.set('view3d', '0');
@@ -186,7 +211,7 @@ function applyTheme() {
 
 function disposeSpatial() {
   for (const k of ['listingLabels', 'terrain', 'xray', 'massing', 'pins']) { try { state[k]?.dispose(); } catch (e) { console.warn('dispose', k, e); } state[k] = null; }
-  state.areaLayers = null; state.provinceLayers = null; state.join = null; refreshJoin.key = ''; syncFocusBuilding.key = '';
+  state.areaLayers = null; state.provinceLayers = null; state.join = null; state.readRows = new Set(); state.byBuilding = new Map(); refreshJoin.key = ''; syncFocusBuilding.key = '';
 }
 
 /* ---------- selection ---------- */
@@ -226,7 +251,7 @@ function update({fit = false} = {}) {
   state.rows = state.focusIds.length ? filterAreaRows(state.baseRows, new Set(state.focusIds)) : state.baseRows;
   state.page = 0;
   if (update.modelScope !== state.scopeRows || update.modelProvince !== f.province || update.modelMetric !== state.metric) {
-    state.areaModel = buildAreaModel(state.scopeRows, state.index, {province: f.province, metric: state.metric, cohortAreas: state.cohortAreas});
+    state.areaModel = buildAreaModel(state.scopeRows, state.index, {province: f.province, metric: state.metric, cohortAreas: state.cohortAreas, priceRamp: state.priceRamp});
     update.modelScope = state.scopeRows; update.modelProvince = f.province; update.modelMetric = state.metric;
   }
 
@@ -267,8 +292,8 @@ function update({fit = false} = {}) {
   drawChart();
   syncList();
   saveURL();
-  announce(T(`พบ ${listings(s.count)} · ${num(s.listed)} ผ่านเกณฑ์นับของชีต${s.priceN ? ` · ${DATASET.priceTh} ${num(s.priceN)} ราคา` : ''}`,
-    `${listings(s.count)} found, ${num(s.listed)} ${plural(s.listed, 'passes', 'pass')} the sheet’s count rule${s.priceN ? `, ${num(s.priceN)} with an ${DATASET.priceEn}` : ''}`));
+  announce(T(`พบ ${listings(s.count)}${s.priceN ? ` · ${DATASET.medianTh} ${num(Math.round(s.priceMedian))} ${DATASET.perUnitTh} ${fromListings(s.priceN)}` : ''}`,
+    `${listings(s.count)} found${s.priceN ? `, ${DATASET.medianEn} ${num(Math.round(s.priceMedian))} ${DATASET.perUnitEn} ${fromListings(s.priceN)}` : ''}`));
 }
 
 /** Rows with full detail on the map, in the counter and in the table: the open building's rows, else the focused rows. */
@@ -282,7 +307,7 @@ function detailRows() {
 function syncList() {
   const rows = detailRows(), b = currentBuilding();
   $('result-count').textContent = num(rows.length);
-  $('results-title').textContent = b ? T('ประกาศที่หมุดอยู่ในอาคารนี้', 'Listings whose pin falls in this building')
+  $('results-title').textContent = b ? T('ประกาศที่ผูกกับแนวอาคารนี้', 'Listings tied to this building row')
     : values().cohort ? T(`${cohortNoun(values().cohort)} ตามตัวกรอง`, `${cap(cohortNoun(values().cohort))} in the selection`) : T('รายการในทะเบียนวิจัย ตามตัวกรอง', 'Listings in the research register, in the selection');
   const sig = rows.map(r => r.id).join(',');
   if (syncList.sig !== sig) state.page = 0;
@@ -299,9 +324,9 @@ function updatePins() {
   const list = selected && !ids.has(selected.id) ? [...focus, selected] : focus;
   // Context = the whole scope (same array while the filters are unchanged → not re-sent); focus symbols cover their own dot.
   if (updatePins.scope !== state.scopeRows) { updatePins.scope = state.scopeRows; updatePins.context = shown(state.scopeRows); }
-  state.pins.update(list, {context: updatePins.context});
+  state.pins.update(list, {context: updatePins.context, look: look()});
   if (state.selectedId) state.pins.select(state.selectedId);
-  // Names near the middle of the view follow the same focus rows (the open listing has its popup instead).
+  // The price tags follow the same rows.
   state.listingLabels?.update(list, {selectedId: state.selectedId});
 }
 
@@ -376,7 +401,8 @@ function panelCtx() {
   const f = values(), meta = state.data.meta || {};
   const countRule = T(meta.countRule?.th || '', meta.countRule?.en || '');
   return {meta, unit: unit(), index: state.index, filtered: NARROWING.some(k => f[k]), cohort: f.cohort,
-    hasPrices: state.data.hasPrices, hasPoints: state.data.hasPoints, hasFloors: state.data.hasFloors,
+    hasPrices: state.data.hasPrices, hasPoints: state.data.hasPoints, hasFloors: state.data.hasFloors, fill: fillOfRow,
+    fillOf: state.metric === 'price' && state.priceRamp ? v => state.priceRamp.lut[sampleOf(v, state.priceRamp)] : null,
     // What the count of a view is: every listing shown (the default), or the sheet's own count rule.
     countRule, countNote: !f.cohort ? T(meta.show?.th || '', meta.show?.en || '') : f.cohort === 'listed' ? countRule : '',
     passing: state.scopeRows.reduce((n, r) => n + (r.cohort === 'listed' ? 1 : 0), 0),
@@ -430,11 +456,20 @@ function provinceScopeRows() {
   if (key !== provinceScopeRows.key) { provinceScopeRows.key = key; provinceScopeRows.rows = filterRows(state.data.rows, f); }
   return provinceScopeRows.rows;
 }
+/** The prices of what the panel shows — a listing, a district, a province — against its province and the country (js/price-compare.js). */
+function compareCtx() {
+  if (!state.data.hasPrices) return null;
+  const {mode, id} = state.panel, row = mode === 'listing' ? rowById(id) : null, area = mode === 'area' ? areaById(id) : null;
+  if (row) return comparePrices(provinceScopeRows(), {row, area: row.area, province: row.province});
+  if (area) return comparePrices(provinceScopeRows(), {area: area.id, province: area.province});
+  return mode === 'overview' && values().province ? comparePrices(provinceScopeRows(), {province: values().province}) : null;
+}
 function provinceSummaries() {
   try {
     const current = state.provinceModel?.metric === state.metric ? state.provinceModel : null;
-    const list = current?.provinces || (state.provincesGeo?.features?.length ? buildProvinceModel(provinceScopeRows(), state.provincesGeo, {metric: state.metric, cohortProvinces: state.cohortProvinces}).provinces : []);
-    return list.filter(p => p.value > 0).sort((a, b) => b.value - a.value || COLLATOR.compare(a.name, b.name));
+    const list = current?.provinces || (state.provincesGeo?.features?.length ? buildProvinceModel(provinceScopeRows(), state.provincesGeo, {metric: state.metric, cohortProvinces: state.cohortProvinces, priceRamp: state.priceRamp}).provinces : []);
+    // On the price measure the provinces without a price per unit follow, said as such: they hold listings.
+    return list.filter(p => (state.metric === 'price' ? p.count > 0 : p.value > 0)).sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || b.count - a.count || COLLATOR.compare(a.name, b.name));
   } catch { return []; }
 }
 
@@ -443,7 +478,7 @@ function explicitInsight() {
   const areas = state.focusAreaIds.map(areaById).filter(Boolean).map(a => {
     const rs = state.rows.filter(r => r.area === a.id), price = priceStats(rs);
     return {...a, count: rs.length, priceN: price.n, priceMedian: price.median,
-      value: state.metric === 'price' ? (price.n >= PRICE_MIN_N ? price.median : null) : rs.length};
+      value: state.metric === 'price' ? price.median : rs.length};
   });
   return {...state.insight, areas, areaIds: areas.map(a => a.id), count: state.rows.length, value: areas.reduce((s, a) => s + (a.value || 0), 0)};
 }
@@ -454,6 +489,7 @@ function renderPanel(summary = summarize(state.rows)) {
   renderCrumbs();
   const groups = state.data.groups, ctx = panelCtx(), metric = state.metric, reasons = state.data.reviewReasons;
   if (mode === 'area' || mode === 'overview') ctx.trend = trendCtx(mode === 'area' ? areaById(id) : null);
+  ctx.compare = compareCtx();
   let html = '';
   const dups = state.data.dups;
   if (mode === 'area') html = renderArea(buildAreaProfile(state.scopeRows, id, state.index, groups, {metric, cohortAreas: state.cohortAreas, reasons, dups}), countClassOf, ctx);
@@ -483,8 +519,16 @@ function renderPanel(summary = summarize(state.rows)) {
 /** The first finding on the map (the phone dock): the same numerator and denominator as the panel's Aha. */
 function renderMapAha(insight) {
   const el = $('map-aha');
-  if (!insight.areas.length) { el.hidden = true; return; }
   const mode = focusMode(), price = state.metric === 'price';
+  if (price && mode !== 'explicit') {
+    // The price finding: the same median, range and number of listings as the panel's Aha.
+    const s = insight.stats, code = $('province').value, unitText = T(DATASET.perUnitTh, DATASET.perUnitEn);
+    if (!s?.n) { el.hidden = true; return; }
+    el.hidden = $('panel').classList.contains('is-open');
+    el.innerHTML = `<div><p class="map-aha-crumb">${esc(breadcrumbText(buildBreadcrumb({province: code})))}</p><h2><span class="nowrap"><b class="data-number">${num(Math.round(s.median))}</b> ${esc(unitText)}</span> <span class="nowrap">${esc(T(`ค่ากลาง${DATASET.priceTh}`, `median ${DATASET.priceEn}`))}</span> <span class="nowrap">${esc(fromListings(s.n))}</span></h2><p>${esc(rangeText(s))}</p></div><button type="button" class="btn" data-action="open-charts">${esc(T('เทียบ', 'Compare'))}</button>`;
+    return;
+  }
+  if (!insight.areas.length) { el.hidden = true; return; }
   el.hidden = $('panel').classList.contains('is-open');
   const crumb = `<p class="map-aha-crumb">${esc(breadcrumbText(buildBreadcrumb({province: insight.home || $('province').value})))}</p>`;
   const n = insight.areas.length, home = provinceName(insight.home);
@@ -493,11 +537,6 @@ function renderMapAha(insight) {
     : `<button type="button" class="btn" data-action="clear-focus">${esc(T('ดูทุกพื้นที่', 'All areas'))}</button>`;
   if (mode === 'explicit') {
     el.innerHTML = `<div>${crumb}<h2>${esc(T(`โฟกัส ${num(n)} ${words(insight.areas)}`, `Focus: ${num(n)} ${plural(n, 'district', 'districts')}`))}</h2><p>${esc(listings(insight.count))}</p></div>${action}`;
-    return;
-  }
-  if (price) {
-    const top = insight.areas[0];
-    el.innerHTML = `<div>${crumb}<h2>${esc(T(`${DATASET.medianTh}สูงสุดใน${home}:`, `Highest ${DATASET.medianEn} in ${home}:`))} ${areaNameHTML(top)} <span class="nowrap">${esc(`฿${num(Math.round(top.value))}`)}</span> <span class="nowrap">· ${esc(T(`${num(top.priceN)} ราคา`, `${num(top.priceN)} amounts`))}</span></h2><p>${insight.areas.map(a => `${areaNameHTML(a)} <span class="nowrap">฿${num(Math.round(a.value))} (${num(a.priceN)})</span>`).join(' · ')} · <span class="nowrap">${esc(T(DATASET.priceUnitTh, DATASET.priceUnitEn))}</span></p></div>${action}`;
     return;
   }
   const where = n === 1 ? areaNameHTML(insight.areas[0]) : `<span class="nowrap">${esc(T(`${num(n)} ${words(insight.areas)}นี้`, `these ${num(n)} districts`))}</span>`;
@@ -547,36 +586,36 @@ function selectArea(id, {fromMap = false} = {}) {
   state.panel = {mode: 'area', id};
   update();
   if (!fromMap) openMobilePanel();
-  if (state.loaded) fitRecord(area, {maxZoom: 16});
+  if (state.loaded && !fitListings(shown(state.baseRows))) fitRecord(area, {maxZoom: 16});
 }
 
 function listingPopup(r) {
   const wrap = document.createElement('div');
   wrap.className = 'popup-card';
-  const meta = [checkStatus(r, state.data.reviewReasons).short, state.data.groups[r.group]?.label, priceText(r.ask), hasPin(r) ? '' : UNVERIFIED()].filter(Boolean).join(' · ');
-  wrap.innerHTML = `<div class="popup-identity">${cueMarkup(r.series)}<div><h3>${nameHTML(r)}</h3></div></div>
-    <p class="popup-meta">${esc(meta)}</p>`;
+  const place = r.link ? `${T('แนวอาคาร', 'Building row')}: ${buildingText(r.link, r)} · ${HOUSE_NOT_CONFIRMED()}` : isPlaced(r) ? '' : isApproximate(r) ? APPROXIMATE() : UNVERIFIED();
+  wrap.innerHTML = `<div class="popup-identity">${cueMarkup(r.series, {fill: fillOfRow(r)})}<div><h3>${amountHTML(r)}</h3><p class="popup-name">${nameHTML(r)}</p></div></div>
+    <p class="popup-meta">${esc([evidenceText(r), checkStatus(r, state.data.reviewReasons).short].filter(Boolean).join(' · '))}</p>${place ? `<p class="popup-meta">${esc(place)}</p>` : ''}`;
   return wrap;
 }
 
-/** A listing whose recorded point is not its pin: the map goes to the point in plan view; no building is looked up. */
+/** A listing no building is found for: the map goes to its point in plan view. */
 function flyToPoint(r, {instant = false} = {}) {
-  const target = {center: [r.longitude, r.latitude], zoom: Math.max(state.map.getZoom(), 16), pitch: 0, bearing: 0};
+  // A point estimated from the listing's words shows the streets round it, never one roof.
+  const target = {center: markerOf(r), zoom: Math.max(state.map.getZoom(), isApproximate(r) ? 15.5 : 17), pitch: 0, bearing: 0};
   if (animate() && !instant) state.map.easeTo({...target, duration: 650}); else state.map.jumpTo(target);
 }
 
 /**
- * Open a listing. A listing with a pin is looked at like a building: the building its pin falls in — or, while that
- * is unknown, a 90 m box round the pin — in two-point perspective, zoomed to fit, from every way in (pin, building,
- * list, table, search, URL). A listing whose point is not verified is shown at that point in plan view (it is on the
- * road, never in a building). A listing without a point frames its district.
+ * Open a listing. A listing with a point is looked at like a building: the building it is tied to — or, while the buildings
+ * round it are being read, a 90 m box round its point — in two-point perspective, zoomed to fit, from every way in (mark,
+ * tag, building, list, table, chart, search, URL). When the reading finds none, the map looks at the point from above. A
+ * listing without a point frames its district.
  */
 function selectListing(id, {fly = true, showPopup = false, fromPin = false} = {}) {
   const r = rowById(id);
   if (!r) return;
-  if (state.pinReach?.id !== id) state.pinReach = null;
-  // The family's rule: a record with a pin always opens the 2-point view of a 3D building mass.
-  if (hasPin(r)) ensure3d();
+  // The family's rule: a record with a point opens the 2-point view of a 3D building mass.
+  if (canLink(r) && !noBuilding(r)) ensure3d();
   if (state.panel.mode !== 'listing') pushHistory();
   // A listing outside the filters: clear them — the default view shows every listing (a duplicate under its row).
   const outside = !inView(r);
@@ -595,16 +634,9 @@ function selectListing(id, {fly = true, showPopup = false, fromPin = false} = {}
   if (!fromPin || mobilePortrait()) openMobilePanel({frame: false});
   if (state.loaded) {
     state.framed = null;
-    if (hasPin(r)) {
-      frameFocus();
-      if (showPopup && !mobilePortrait()) {
-        state.popup = new maplibregl.Popup({maxWidth: '280px', offset: 14, closeButton: true}).setLngLat([r.longitude, r.latitude]).setDOMContent(listingPopup(r)).addTo(state.map);
-      }
-    } else if (hasPoint(r)) {
-      if (fly) flyToPoint(r);
-      if (showPopup && !mobilePortrait()) {
-        state.popup = new maplibregl.Popup({maxWidth: '280px', offset: 14, closeButton: true}).setLngLat([r.longitude, r.latitude]).setDOMContent(listingPopup(r)).addTo(state.map);
-      }
+    if (hasPoint(r)) {
+      if (!frameFocus() && fly) flyToPoint(r);
+      if (showPopup && !mobilePortrait()) state.popup = new maplibregl.Popup({maxWidth: '300px', offset: 14, closeButton: true}).setLngLat(markerOf(r)).setDOMContent(listingPopup(r)).addTo(state.map);
     } else if (fly) {
       // No pin: frame the district (or province) the row is counted in.
       const record = r.area ? areaById(r.area) : r.province ? provinceRecord(r.province) : null;
@@ -615,13 +647,13 @@ function selectListing(id, {fly = true, showPopup = false, fromPin = false} = {}
   announce(T(`เลือก ${r.name || ''}`, `Selected · ${r.name || ''}`));
 }
 
-/** Where the tallest drawn piece of a building gets its height: this page draws OpenStreetMap buildings only. */
+/** Where the tallest drawn piece of a building gets its height: an OpenStreetMap tag, or the CityMETER model's estimate. */
 function heightFromOf(refs = []) {
-  const ids = new Set(refs), mine = (state.massing?.buildings() || []).filter(p => ids.has(p.id));
-  return mine.length ? 'osm' : '';
+  const ids = new Set(refs), mine = (state.massing?.buildings() || []).filter(p => ids.has(p.id)).sort((a, b) => (b.height || 0) - (a.height || 0));
+  return !mine.length ? '' : mine[0].source === 'cm' || mine[0].heightSource === 'cm' ? 'cm' : 'osm';
 }
 
-/** A building the map draws, opened from a click (or from a listing panel): the listings whose pins fall in it. */
+/** A building the map draws, opened from a click (or from a listing panel): the listings tied to it. */
 function selectBuilding(key) {
   const b = state.join?.buildings.get(key);
   const rows = buildingRows(key);
@@ -643,74 +675,69 @@ function selectBuilding(key) {
   announce(T(`อาคาร · ${listings(rows.length)}`, `Building · ${listings(rows.length)}`));
 }
 
-/* ---------- spatial join (pins × drawn buildings) ---------- */
+/* ---------- listings × drawn buildings (js/listing-building.js) ---------- */
 
 /**
- * Join the scope's pins to the focus-tier footprints on the map (OpenStreetMap, keys `osm:`). Recomputed only when
- * either side changes.
+ * Tie the listings on view to the buildings the focus tier draws. Recomputed only when either side changes, or a new result
+ * answers for other rows. A listing keeps the building and the place of its mark it was given while the tier looks elsewhere;
+ * it loses them only when the tier has read round it and found none. A duplicate the sheet groups with another listing
+ * stands at that listing's building when its own evidence finds none: the sheet says it is the same building.
+ * → true when a mark or a record changes.
  */
 function refreshJoin() {
   if (!state.loaded) return false;
-  const pieces = state.massing?.buildings() || [];
-  const key = `${state.massing?.version ?? 0}|${state.scopeKey}`;
+  const pieces = state.massing?.buildings() || [], open = state.panel.mode === 'listing' ? rowById(state.panel.id) : null;
+  const key = `${state.massing?.version ?? 0}|${state.scopeKey}|${open?.id || ''}|${[...state.readRows].join(',')}`;
   if (key === refreshJoin.key && state.join) return false;
   refreshJoin.key = key;
-  let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
-  for (const b of pieces) { const [bw, bs, be, bn] = b.bbox; if (bw < w) w = bw; if (be > e) e = be; if (bs < s) s = bs; if (bn > n) n = bn; }
-  const within = x => x.longitude >= w && x.longitude <= e && x.latitude >= s && x.latitude <= n;
-  // Only a listing's own pin is joined to a building; a point that is not verified stands on the road. A duplicate is
-  // not joined: it is listed under the row it repeats (the same building by the sheet's own grouping).
-  const rows = pieces.length ? state.scopeRows.filter(r => hasPin(r) && within(r)) : [];
-  state.join = joinBuildings(pieces, rows, []);
-  return true;
+  const rows = [...new Set([...shown(state.scopeRows), ...(open ? [open] : [])])].filter(canLink);
+  const links = linkListings(rows, pieces), byPiece = new Map(pieces.map(p => [p.id, p]));
+  // The shell's join groups the pieces of one building (cut by a tile edge, mapped in parts); each listing is handed to it at
+  // a point inside the piece it is tied to, so pieces standing there together count as one.
+  const stand = [...links].map(([id, l]) => { const [longitude, latitude] = interiorOf(byPiece.get(l.id).outer); return {id, longitude, latitude}; });
+  state.join = joinBuildings(pieces, stand, []);
+  state.byBuilding = new Map();
+  let changed = false;
+  const say = r => `${r.link?.key || ''}|${r.link?.rule || ''}|${r.at?.map(v => v.toFixed(6)).join(',') || ''}`;
+  const give = (r, l) => { const before = say(r); r.link = l; r.at = l?.rule === 'camera' ? l.at : null; if (say(r) !== before) changed = true; };
+  for (const r of rows) {
+    const l = links.get(r.id), k = l && state.join.keyOfPiece.get(l.id);
+    if (k) give(r, {...l, key: k, kind: k.startsWith('cm:') ? 'cm' : 'osm'});
+    else if (state.readRows.has(r.id)) give(r, null);
+  }
+  for (const r of rows) { const parent = r.dupOf ? rowById(r.dupOf) : null; if (!r.link && parent?.link) give(r, {...parent.link, rule: 'same'}); }
+  for (const r of rows) if (r.link && !r.dupOf) { const at = state.byBuilding.get(r.link.key); if (at) at.push(r); else state.byBuilding.set(r.link.key, [r]); }
+  return changed;
 }
 
-/** The listings whose pins fall in a drawn building (display only — never an area count). */
+/** The listings tied to a drawn building (display only — never an area count). */
 function buildingRows(key) {
-  return state.join?.byBuilding.get(key) || [];
+  return (state.byBuilding.get(key) || []).filter(r => state.scopeRows.includes(r) || r.id === state.panel.id);
 }
 
-
-/** Listing panel: the drawn building its pin falls in and how many other listings' pins fall in it. */
+/** Listing panel: the building the listing is tied to and by what, how many other listings share it, or that none was found. */
 function listingBuilding(id) {
-  const key = state.join?.byRow.get(id);
-  if (!key) return null;
-  return {key, others: Math.max(0, buildingRows(key).filter(r => r.id !== id).length)};
+  const r = rowById(id);
+  if (!r?.link) return noBuilding(r) ? {link: null, none: true, others: 0, key: ''} : null;
+  return {key: r.link.key, link: r.link, others: Math.max(0, buildingRows(r.link.key).filter(x => x.id !== id && x.id !== r.dupOf).length)};
 }
 
 /** What the open panel shows from the join — re-render only when this changes. */
 function panelSpatialSig() {
   const {mode, id} = state.panel;
-  if (mode === 'listing') { const b = listingBuilding(id); return b ? `${b.key}|${b.others}` : ''; }
+  if (mode === 'listing') { const b = listingBuilding(id); return b ? `${b.key}|${b.others}|${b.link?.rule || 'none'}|${b.link?.distanceM ?? ''}` : ''; }
   return '';
 }
 
-/**
- * How far round a listing's pin the building camera looks for a building (the family's rule: a record with a point
- * always opens the two-point view of a 3D building mass): the massing region of a listing (± m), widened once for that
- * listing when nothing is drawn within the first reach.
- */
-const PIN_REACH_M = 300, PIN_REACH_FAR_M = 800;
-/** Refits of one frame: the building may arrive in steps (the nearest drawn, then the one holding the pin, a wider
- *  reach) and the ground may move once when its DEM tile arrives; never after the user has moved the map. */
+/** Refits of one frame: the building may arrive in steps and the ground may move once when its DEM tile arrives; never after
+ *  the user has moved the map. */
 const MAX_REFITS = 3;
-const pinReach = id => (state.pinReach?.id === id ? state.pinReach.m : PIN_REACH_M);
-
-/** The drawn building nearest a pin that falls in none (js/shell/building-join.js#nearestBuilding), per join and pieces. */
-function nearestOf(r) {
-  const pieces = state.massing?.buildings() || [], join = state.join, key = `${r.id}|${pinReach(r.id)}`;
-  if (nearestOf.key !== key || nearestOf.join !== join || nearestOf.pieces !== pieces) {
-    Object.assign(nearestOf, {key, join, pieces});
-    nearestOf.value = join ? nearestBuilding(pieces, [r.longitude, r.latitude], {keyOfPiece: join.keyOfPiece, maxM: pinReach(r.id)}) : null;
-  }
-  return nearestOf.value;
-}
 
 /**
- * The building being looked at: the open building; else the building the open listing's point falls in, else the drawn
- * building nearest its pin (`near`: the camera's building, named “อาคารใกล้หมุด”, never a join).
- * {id, key, refs, anchor: [lon, lat], near} — key/refs are null/[] while no building is known (tiles still loading, or
- * nothing drawn within the reach); null without a point.
+ * The building being looked at: the open building, or the one the open listing is tied to.
+ * {id, key, refs, anchor: [lon, lat], near, heading} — key/refs are null/[] while no building is known (tiles still loading);
+ * `near`: the building stands beside the listing's point, so the point is framed with it; `heading`: the way the street camera
+ * was turned, the side the building is looked at from; null for a listing without a building to look at.
  */
 function focusTarget() {
   const {mode, id} = state.panel, j = state.join;
@@ -723,17 +750,20 @@ function focusTarget() {
   }
   if (mode === 'listing') {
     const r = rowById(id);
-    if (!hasPin(r)) return null;
-    const inside = j?.byRow.get(r.id) || null;
-    const near = inside ? null : nearestOf(r)?.key || null;
-    return {id: `listing:${r.id}`, ...of(inside || near), anchor: [r.longitude, r.latitude], near: Boolean(near)};
+    if (!r || !twoPoint()) return null;
+    return {id: `listing:${r.id}`, ...of(r.link?.key), anchor: markerOf(r), near: r.link?.rule === 'near', heading: r.link?.rule === 'camera' ? r.hd : null};
   }
   return null;
 }
 
-/** Focus buildings drawn in the data colour: the building being looked at (every piece of it). */
+/**
+ * Focus buildings drawn in the data colour: the building being looked at (every piece of it); with a district or the map open,
+ * the building of every listing on view, so each mark is seen to belong to one.
+ */
 function highlightIds() {
-  return focusTarget()?.refs || [];
+  if (twoPoint()) return focusTarget()?.refs || [];
+  const buildings = state.join?.buildings;
+  return buildings ? [...new Set(shown(detailRows()).flatMap(r => (r.link ? buildings.get(r.link.key)?.refs || [] : [])))] : [];
 }
 
 /**
@@ -848,6 +878,11 @@ function visibleBox() {
  * (at most twice, never after the user has moved the map). 3D off: the same box, flat. Returns false when the
  * open panel has nothing to frame.
  */
+/**
+ * How an opened building is framed: it takes at most about a third of the free map and the camera stops at FOCUS_MAX_ZOOM, so the
+ * row beside it and the street stay in view — a building that fills the map says nothing about where it stands.
+ */
+const FOCUS_MAX_ZOOM = 17.6, FOCUS_FILL = 0.32;
 function frameFocus({instant = false} = {}) {
   const map = state.map;
   if (!map || !state.loaded || !twoPoint()) return false;
@@ -862,15 +897,17 @@ function frameFocus({instant = false} = {}) {
     const [q0] = shape.points;
     const b = shape.points.reduce((acc, q) => acc.extend([q[0], q[1]]), new maplibregl.LngLatBounds([q0[0], q0[1]], [q0[0], q0[1]]));
     const W = map.getContainer().clientWidth, H = map.getContainer().clientHeight;
-    fitPitched(map, b, {preset: 'plan', padding: {top: box.top, left: box.left, right: W - box.right, bottom: H - box.bottom}, maxZoom: shape.rings.length ? BUILDING_MAX_ZOOM : 18, minZoom: 14, animate: animate() && !instant});
+    fitPitched(map, b, {preset: 'plan', padding: {top: box.top, left: box.left, right: W - box.right, bottom: H - box.bottom}, maxZoom: FOCUS_MAX_ZOOM, minZoom: 14, animate: animate() && !instant});
     return true;
   }
   const known = shape.rings.length > 0;
   const obstacles = known ? state.massing?.obstaclesNear(target.anchor, 400, target.refs) || [] : [];
-  const bearing = known ? twoPointBearing(shape.rings.map(t => t.ring), map.getBearing(), obstacles) : map.getBearing();
+  // A building found by a street camera is looked at from the side that camera saw.
+  const from = Number.isFinite(target.heading) ? target.heading : map.getBearing();
+  const bearing = known ? twoPointBearing(shape.rings.map(t => t.ring), from, obstacles) : from;
   // The other corners, opposite first (downhill of a building on a slope), when MapLibre lifts the camera out of the terrain.
   const alternates = known ? [180, 90, -90].map(d => bearing + d) : [];
-  fitBuilding(map, shape.points, {box, bearing, alternates, maxZoom: known ? (target.near ? BUILDING_MAX_ZOOM - 1 : BUILDING_MAX_ZOOM) : 18, animate: animate() && !instant});
+  fitBuilding(map, shape.points, {box, bearing, alternates, fill: FOCUS_FILL, maxZoom: FOCUS_MAX_ZOOM, animate: animate() && !instant});
   return true;
 }
 
@@ -914,35 +951,28 @@ function refitOnNewBuilding() {
 }
 
 function applyJoin() {
-  refreshJoin();
+  const moved = refreshJoin();
+  if (moved) {
+    updatePins.scope = null;      // the quiet dots move with their marks
+    updatePins();
+    if (state.popup) state.popup.setLngLat(markerOf(rowById(state.panel.id) || {}));
+  }
   const n = state.massing?.setHighlight(highlightIds()) || 0;
   state.blueBuildings = n > 0;
   document.querySelector('.map-panel')?.classList.toggle('has-open-building', state.blueBuildings);
   const label = $('legend-building-label');
-  if (label) label.textContent = currentBuilding() ? T('อาคารที่เปิด', 'Open building') : focusTarget()?.near ? T('อาคารใกล้หมุด', 'Building nearest the pin') : T('อาคารที่หมุดอยู่', 'Building at the pin');
+  if (label) label.textContent = twoPoint() ? T('แนวอาคารที่เปิด', 'Open building row') : T('แนวอาคารที่มีประกาศ', 'Building rows with a listing');
   if (panelSpatialSig() !== state.renderedSig) renderPanel();
   syncFocusBuilding();
   refitOnNewBuilding();
-  widenPinReach();
+  // The buildings round the open listing were read and none is its own: look at its point from above, unless the user moved.
+  const open = state.panel.mode === 'listing' ? rowById(state.panel.id) : null;
+  if (noBuilding(open) && hasPoint(open) && state.framed?.id === `listing:${open.id}`) { state.framed = null; if (!state.userCamera) flyToPoint(open); state.lastPreset = cameraPreset(); }
 }
 
-/**
- * Nothing drawn within the first reach of the open listing's pin (a gap in the building data): look once more, farther
- * (PIN_REACH_FAR_M), so the camera still turns to a building — only after a massing result of the listing's own first
- * region, once per listing.
- */
-function widenPinReach() {
-  if (state.panel.mode !== 'listing' || state.pinReach?.id === state.panel.id) return;
-  if (state.massingReadFor !== `listing:${state.panel.id}:${PIN_REACH_M}`) return; // not yet read round this pin
-  const t = focusTarget();
-  if (!t || t.key) return;
-  state.pinReach = {id: state.panel.id, m: PIN_REACH_FAR_M};
-  updateSpatialLayers();
-}
-
-/** Focus the top districts of the current scope (auto mode; URL stays clean). */
+/** Focus the districts with the most listings (count measure; ?focus=top). */
 function exploreTop() { state.autoFocus = true; state.focusAreaIds = []; update({fit: true}); closeMobilePanel(); }
-/** Show every district with detail (no quiet context) — ?areas=all. */
+/** Show every district with detail (no quiet context), the default. */
 function clearFocus() { state.autoFocus = false; state.focusAreaIds = []; update({fit: true}); }
 
 function selectProvince(code) {
@@ -995,16 +1025,17 @@ function filterCohort(value) {
 }
 
 /**
- * The measure (ประกาศ | ราคาที่ขอ): the map, legend, labels, Aha, ranks and the district chart switch together. An
- * explicit focus is kept; the automatic focus follows the new measure and the overview frames it. The price measure
- * exists only when the data carries an asking amount that may be published.
+ * The measure (ราคาต่อคูหา | ประกาศ): the map, legend, tags, Aha, ranks and the first chart switch together, in the frame the
+ * reader has: the same places recoloured. The price measure exists only when the data carries a price per unit.
  */
 function setMetric(value) {
   const next = value === 'price' && state.data.hasPrices ? 'price' : 'count';
   if (next === state.metric) { syncMetricSwitch(); return; }
+  const focused = focusMode() === 'auto';
   state.metric = next;
-  update({fit: state.panel.mode === 'overview' && focusMode() !== 'explicit'});
-  announce(next === 'price' ? T(`วัดด้วย${DATASET.medianTh} (${DATASET.priceUnitTh})`, `Measured by the ${DATASET.medianEn} (${DATASET.priceUnitEn})`) : T('วัดด้วยจำนวนประกาศ', 'Measured by the number of listings'));
+  state.listingLabels?.refresh();
+  update({fit: focused && state.panel.mode === 'overview'});
+  announce(next === 'price' ? T(`วัดด้วย${DATASET.medianTh} (${DATASET.perUnitTh})`, `Measured by the ${DATASET.medianEn} (${DATASET.perUnitEn})`) : T('วัดด้วยจำนวนประกาศ', 'Measured by the number of listings'));
 }
 function syncMetricSwitch() {
   const box = $('metric-switch');
@@ -1071,7 +1102,10 @@ function fillHelpRights() {
 /** The key of a point the sheet has not verified: the same mark as an open outline. */
 function hollowKeyHTML() {
   const d = Math.max(4, Math.round(2 * pinRadius(null, SIZE_KEY_ZOOM)));
-  return `<span class="size-step"><i class="size-dot is-hollow" style="--d:${d}px" aria-hidden="true"></i><span>${esc(UNVERIFIED())}</span></span>`;
+  // One open outline, two readings: a camera's place still to be tied to a building, and an approximate position that never is.
+  const hollow = (state.data?.rows || []).filter(isUnverifiedPoint), approx = hollow.some(isApproximate), other = hollow.some(r => !isApproximate(r));
+  const label = approx && other ? T('ตำแหน่งยังไม่ยืนยัน/โดยประมาณ', 'position not verified/approximate') : approx ? APPROXIMATE() : UNVERIFIED();
+  return `<span class="size-step"><i class="size-dot is-hollow" style="--d:${d}px" aria-hidden="true"></i><span>${esc(label)}</span></span>`;
 }
 
 /** Map status: pin + number in view (icons instead of long text on the map); the sentence is the title. */
@@ -1091,19 +1125,24 @@ const belowAreaZoom = () => Boolean(state.provinceLayers) && (state.map?.getZoom
 const provinceZoom = () => belowAreaZoom() && !$('province').value;
 function renderLegend() {
   const u = unit(), atProvince = provinceZoom(), steps = $('legend-steps');
+  if (renderLegend.metric !== state.metric) { renderLegend.metric = state.metric; renderShapeKey(); }
   const m = atProvince ? state.provinceModel : state.areaModel;
-  $('legend-title').textContent = `${atProvince ? T('จังหวัด', 'Provinces') : T('เขต/อำเภอ', 'Districts')} · ${u.label}`;
-  // All 41 LDS samples with value ticks (the family's standing rule), plus the measured-zero swatch when zero occurs
-  // and, on the price measure, the no-data hatch (areas with fewer than PRICE_MIN_N asking amounts).
-  const price = u.id === 'price';
-  const noData = price && m?.noDataCount ? `<span class="legend-step ramp-nodata" title="${esc(T(`มีประกาศแต่ราคาไม่ถึง ${PRICE_MIN_N} ราคา`, `Listings, but fewer than ${PRICE_MIN_N} asking amounts`))}"><i class="legend-nodata" aria-hidden="true"></i>&lt;${PRICE_MIN_N} ${esc(T('ราคา', 'amounts'))}</span>` : '';
+  $('legend-title').textContent = u.id === 'price' ? `${cap(T(DATASET.priceTh, DATASET.priceEn))} · ${u.one}` : `${atProvince ? T('จังหวัด', 'Provinces') : T('เขต/อำเภอ', 'Districts')} · ${u.label}`;
+  // All 41 LDS samples with value ticks (the family's standing rule). Listings: the measured-zero swatch when zero occurs.
+  // Prices: the one ramp of the file with its lowest, median and highest price, then the outlines that say how many listings
+  // stand behind an area's median, and the hatch of an area that holds listings without a price per unit.
+  const price = u.id === 'price', areas = atProvince ? m?.provinces : m?.areas;
+  const mark = (on, cls, icon, text, title) => (on ? `<span class="legend-step ${cls}" title="${esc(title)}"><i class="${icon}" aria-hidden="true"></i>${esc(text)}</span>` : '');
+  const cues = !price ? '' : `<span class="legend-cues">${mark(areas?.some(a => a.state === 'measured' && a.few), 'ramp-few', 'legend-few', T(`จาก 1–${num(PRICE_FEW_N - 1)} ประกาศ`, `from 1–${num(PRICE_FEW_N - 1)} listings`), T('ค่ากลางของพื้นที่มาจากประกาศน้อยกว่า 5 รายการ', 'The area’s median stands on fewer than 5 listings'))}${
+    mark(areas?.some(a => a.state === 'measured' && !a.few), 'ramp-many', 'legend-many', T(`${num(PRICE_FEW_N)} ขึ้นไป`, `${num(PRICE_FEW_N)} or more`), T('ค่ากลางของพื้นที่มาจากประกาศ 5 รายการขึ้นไป', 'The area’s median stands on 5 listings or more'))}${
+    mark(m?.noDataCount, 'ramp-nodata', 'legend-nodata', noUnitPrice(), T('มีประกาศ แต่ยังไม่มีรายการใดที่รู้ทั้งราคาและจำนวนคูหา', 'Listings, but none with both an amount and a known number of units'))}</span>`;
   steps.innerHTML = m?.ramp?.levels.length
-    ? rampLegendHTML(m.ramp, {zero: m.zeroCount > 0, zeroTitle: T(`0 ${u.one} ในตัวกรองนี้`, `0 ${u.one} in this selection`)}) + noData
-    : `<span class="hint">${esc(price ? T(`ยังไม่มีพื้นที่ที่มีราคาครบ ${PRICE_MIN_N} ราคา`, `No area has ${PRICE_MIN_N} asking amounts yet`) : T('ไม่มีประกาศในตัวกรองนี้', 'No listing in this selection'))}</span>${noData}`;
+    ? rampLegendHTML(m.ramp, {zero: !price && m.zeroCount > 0, zeroTitle: T(`0 ${u.one} ในตัวกรองนี้`, `0 ${u.one} in this selection`)}) + cues
+    : `<span class="hint">${esc(price ? T(`${noUnitPrice()}ในตัวกรองนี้`, `This selection: ${noUnitPrice()}`) : T('ไม่มีประกาศในตัวกรองนี้', 'No listing in this selection'))}</span>`;
   spaceTicks(steps);
   $('legend-areas').title = price
-    ? T(`${DATASET.medianTh} ${DATASET.priceUnitTh} ต่อ${atProvince ? 'จังหวัด' : 'เขต/อำเภอ'} · สีเข้ม = สูง · ลายทแยง = ราคาไม่ถึง ${PRICE_MIN_N} ราคา`,
-      `${cap(DATASET.medianEn)}, ${DATASET.priceUnitEn}, by ${atProvince ? 'province' : 'district'} · darker = higher · hatch = fewer than ${PRICE_MIN_N} asking amounts`)
+    ? T(`${DATASET.unitPriceTh} (${DATASET.perUnitTh}) · สีเดียวกัน = ราคาเดียวกันทุกที่บนหน้า: พื้นที่ (ค่ากลาง) หมุด ป้าย รายการ และกราฟ`,
+      `${cap(DATASET.unitPriceEn)} (${DATASET.perUnitEn}) · one colour = one price everywhere on the page: areas (median), marks, tags, lists and the chart`)
     : atProvince ? T('ประกาศรวมต่อจังหวัด · สีเข้ม = มาก · ซูมเข้าเพื่อดูรายเขต/อำเภอ', 'Listings by province · darker = more · zoom in for districts')
       : T('ประกาศรวมต่อเขต/อำเภอ · สีเข้ม = มาก · ไม่มีสี = ชุดข้อมูลยังไม่มีประกาศที่นั่น', 'Listings by district · darker = more · no colour = the dataset holds no listing there');
   $('legend-pin-label').innerHTML = sizeKeyHTML();
@@ -1111,13 +1150,13 @@ function renderLegend() {
   const pins = Boolean(state.data?.hasPoints);
   $('legend-pin').hidden = !pins;
   const hollow = $('legend-unverified');
-  if (hollow) { hollow.hidden = !state.data?.hasUnverified; hollow.innerHTML = hollowKeyHTML(); hollow.title = T('จุดระดับถนน หรือจุดกล้องของภาพถนนที่เห็นป้าย ไม่ใช่ตัวอาคาร', 'A point at road level, or the camera position of the street image that shows the sign: not the building'); }
+  if (hollow) { hollow.hidden = !state.data?.hasUnverified; hollow.innerHTML = hollowKeyHTML(); hollow.title = T('จุดกล้องของภาพถนนที่เห็นป้ายซึ่งยังไม่พบอาคาร (ซูมเข้าเพื่อให้แผนที่หาอาคาร) · หรือตำแหน่งโดยประมาณ: จุดระดับถนน จุดจากชื่อถนนหรือสถานที่ใกล้เคียงที่ประกาศระบุ หรือพิกัดหยาบ ซึ่งไม่ผูกกับอาคาร', 'The camera position of a street image that shows the sign, with no building found yet (zoom in and the map looks for it); or an approximate position: a point at road level, one from a road or a nearby place the listing names, or a coarse coordinate, which is tied to no building'); }
   const contextItem = document.querySelector('.legend-context-item');
   if (contextItem) contextItem.hidden = !pins;
   const terrainItem = $('legend-terrain');
   if (terrainItem) terrainItem.hidden = !state.terrainActive;
   const buildingItem = document.querySelector('.legend-building-item');
-  if (buildingItem) buildingItem.title = T('อาคารที่เปิดดูอยู่ · ขอบอาคารจาก OpenStreetMap', 'The building on view · outline from OpenStreetMap');
+  if (buildingItem) buildingItem.title = T('แนวอาคารที่ประกาศผูกอยู่ · ขอบอาคารจาก OpenStreetMap หรือ CityMETER Building V4 ที่ OpenStreetMap ยังไม่มี · ยังไม่ยืนยันเลขที่อาคาร', 'The building row a listing is tied to · outline from OpenStreetMap, or CityMETER Building V4 where OpenStreetMap has none · house number not confirmed');
   const panel = document.querySelector('.map-panel');
   panel.dataset.metric = state.metric;
   panel.classList.toggle('is-3d', state.view3d);
@@ -1137,8 +1176,8 @@ function drawChart() {
   $('chart-scope').textContent = T(`${num(state.scopeRows.length)} ${cohortNoun(values().cohort)}${narrowed ? ' · ทุกพื้นที่' : ''}`, `${num(state.scopeRows.length)} ${cohortNoun(values().cohort)}${narrowed ? ' · every area' : ''}`);
   if ($('insight-content').hidden) return;
   chartDispose = renderInsightChart({elementId: 'chart', view: state.view, rows: state.scopeRows, index: state.index, groups: state.data.groups, theme: theme(),
-    selectedAreaId: state.selectedArea, unit: u, national: !$('province').value},
-  selection => { if (selection.type === 'area') selectArea(selection.id, {fromMap: true}); });
+    selectedAreaId: state.selectedArea, unit: u, national: !$('province').value, priceRamp: state.priceRamp},
+  ({type, id}) => { if (type === 'area') selectArea(id, {fromMap: true}); else if (type === 'province') selectProvince(id); else if (type === 'listing') selectListing(id); });
 }
 
 function openInsights(open) {
@@ -1153,8 +1192,7 @@ function syncBottomPanel() {
   const tray = $('insights');
   if (!tray) return;
   document.documentElement.style.setProperty('--bottom-panel-height', `${tray.getBoundingClientRect().height}px`);
-  state.pins?.layout();
-  state.labels?.layout();
+  layoutLabels();
 }
 
 /* ---------- table ---------- */
@@ -1177,13 +1215,14 @@ function renderTable() {
   const hint = text => `<span class="hint">${esc(text)}</span>`;
   // A value a row does not carry is said as what it is: the listing does not state it, or the row's tier does not publish it.
   const absent = r => (r.tier === 'facts' ? T('ประกาศไม่บอก', 'not stated') : T('ยังไม่เผยแพร่', 'not published'));
+  const swatch = r => (unitPriceOf(r) != null ? `<i class="price-swatch" style="background:${fillOf(r, {metric: 'price', ramp: state.priceRamp})}" aria-hidden="true"></i>` : '');
   $('result-rows').innerHTML = rs.map(r => `<tr>
-      <td><button type="button" class="row-name brand-row" data-id="${esc(r.id)}">${cueMarkup(r.series, {className: 'row-cue'})}<span>${r.dupOf ? esc(T('↳ ซ้ำ · ', '↳ Duplicate · ')) : ''}${nameHTML(r)}</span></button><small>${esc(checkStatus(r, state.data.reviewReasons).label)} · ${esc(state.data.groups[r.group]?.label || '')}</small></td>
-      <td class="num">${r.floors ? `<span class="data-number">${dec(r.floors)}</span>` : hint(absent(r))}</td>
-      <td>${r.ask ? `<span class="data-number">${esc(priceText(r.ask))}</span>` : hint(absent(r))}</td>
-      <td>${esc(siteShort(r))}</td>
+      <td><button type="button" class="row-name brand-row" data-id="${esc(r.id)}">${cueMarkup(r.series, {className: 'row-cue', fill: fillOfRow(r)})}<span>${r.dupOf ? esc(T('↳ ซ้ำ · ', '↳ Duplicate · ')) : ''}${nameHTML(r)}</span></button><small>${esc(checkStatus(r, state.data.reviewReasons).label)}</small></td>
+      <td class="price-cell">${unitPriceOf(r) != null ? `${swatch(r)}<span class="data-number">${num(r.unitAsk)}</span><small>${esc(madeText(r))}</small>` : r.ask ? `<span>${esc(amountText(r))}</span>` : hint(absent(r))}</td>
+      <td>${esc(evidenceText(r)) || hint(T('ไม่มีวันที่', 'no date'))}<small>${esc(state.data.groups[r.group]?.short || '')}</small></td>
       <td>${areaCell(r)}</td>
-      <td>${r.checked ? `<span class="data-number">${esc(dateText(r.checked))}</span>` : hint(T('ไม่ระบุ', 'not recorded'))}</td></tr>`).join('') ||
+      <td class="num">${r.floors ? `<span class="data-number">${dec(r.floors)}</span>` : hint(absent(r))}</td>
+      <td>${esc(siteShort(r))}</td></tr>`).join('') ||
     `<tr><td colspan="6">${esc(T('ไม่พบประกาศตามตัวกรอง', 'No listing matches the filters'))}</td></tr>`;
   $('page-label').textContent = list.length ? `${num(start + 1)}–${num(Math.min(start + pageSize, list.length))} / ${num(list.length)}${extra ? T(` (รวมประกาศซ้ำ ${num(extra)})`, ` (${num(extra)} ${plural(extra, 'duplicate', 'duplicates')} included)`) : ''}` : listings(0);
   $('prev-page').disabled = state.page === 0;
@@ -1207,6 +1246,21 @@ function cameraPadding() {
 function pitchedPadding() {
   const mapTop = $('map').getBoundingClientRect().top, toolbar = document.querySelector('.map-toolbar').getBoundingClientRect();
   return {top: Math.round(toolbar.bottom - mapTop + 12), bottom: Math.round($('insights').getBoundingClientRect().height + 40), left: 24, right: 24};
+}
+
+/**
+ * Padding of a plan view: a wide map has two free rectangles, above the legend across its width and beside the legend down to
+ * the tray; the box takes the one it fills larger. `side`: room kept at both sides for the tags that stand beside the areas.
+ */
+function planPadding(bounds, side = 0) {
+  const above = cameraPadding();
+  const room = p => ({...p, left: p.left + side, right: p.right + side});
+  const legend = $('map-legend');
+  if (mobilePortrait() || !legend.offsetHeight) return room(above);
+  const beside = {...above, left: Math.round(legend.getBoundingClientRect().right - $('map').getBoundingClientRect().left + 16), bottom: Math.round($('insights').getBoundingClientRect().height + 48)};
+  const zoomOf = padding => { try { return state.map.cameraForBounds(bounds, {padding, bearing: 0, pitch: 0})?.zoom ?? -1; } catch { return -1; } };
+  const [a, b] = [room(above), room(beside)];
+  return zoomOf(b) > zoomOf(a) ? b : a;
 }
 
 function vertices(features) {
@@ -1240,17 +1294,43 @@ function fitRecord(record, {maxZoom = 16, instant = false} = {}) {
   const wide = bounds.getNorth() - bounds.getSouth() > 0.3 || bounds.getEast() - bounds.getWest() > 0.3;
   const preset = sheetOpen() || wide ? 'plan' : cameraPreset();
   const pitched = preset !== 'plan' && !mobilePortrait();
-  fitPitched(state.map, bounds, {preset, padding: pitched ? pitchedPadding() : cameraPadding(), maxZoom, minZoom: 5, animate: animate() && !instant, points: recordPoints(record), shift: mobilePortrait() ? -0.08 : null});
+  fitPitched(state.map, bounds, {preset, padding: pitched ? pitchedPadding() : planPadding(bounds), maxZoom, minZoom: 5, animate: animate() && !instant, points: recordPoints(record), shift: mobilePortrait() ? -0.08 : null});
 }
 
+/** The country view: framed to the provinces that hold listings of the selection (every province when it has none). */
 function fitCountry({instant = false} = {}) {
-  fitPitched(state.map, boundsOf([countryBox()]), {preset: 'plan', padding: cameraPadding(), maxZoom: 7, minZoom: 4, animate: animate() && !instant});
+  const held = new Set(state.scopeRows.map(r => r.province).filter(Boolean));
+  const bounds = (held.size ? boundsOf([...held].map(code => recordBounds(provinceRecord(code)))) : null) || boundsOf([countryBox()]);
+  // The tags stand beside the provinces they name: room for them at the sides on a wide map.
+  fitPitched(state.map, bounds, {preset: 'plan', padding: planPadding(bounds, mobilePortrait() ? 0 : 60), maxZoom: 8.5, minZoom: 4, animate: animate() && !instant});
+}
+
+/**
+ * A district opened: its listings fill the free part of the map (at least FRAME_MIN_M across), so their marks, tags and
+ * buildings read — tilted when they stand close enough for buildings to be seen (FRAME_3D_ZOOM), flat when they are spread
+ * over a town. → false when none of them has a point.
+ */
+const FRAME_MIN_M = 900, FRAME_3D_ZOOM = 14;
+function fitListings(rows, {instant = false} = {}) {
+  const points = rows.filter(hasPoint).map(markerOf);
+  if (!points.length) return false;
+  const xs = points.map(p => p[0]), ys = points.map(p => p[1]), lat = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const grow = (lo, hi, metre) => { const least = FRAME_MIN_M / metre, extra = Math.max(0, least - (hi - lo)) / 2; return [lo - extra, hi + extra]; };
+  const [w, e] = grow(Math.min(...xs), Math.max(...xs), 111320 * Math.cos((lat * Math.PI) / 180)), [s, n] = grow(Math.min(...ys), Math.max(...ys), 110574);
+  const box = new maplibregl.LngLatBounds([w, s], [e, n]), flat = planPadding(box, mobilePortrait() ? 30 : 60);
+  const close = (state.map.cameraForBounds(box, {padding: flat, bearing: 0, pitch: 0})?.zoom ?? 0) >= FRAME_3D_ZOOM;
+  const preset = sheetOpen() || !close ? 'plan' : cameraPreset(), pitched = preset !== 'plan' && !mobilePortrait(), padding = pitched ? pitchedPadding() : flat;
+  // Tags stand above and beside their marks.
+  if (pitched) { padding.left = Math.max(padding.left, 90); padding.right = Math.max(padding.right, 90); }
+  padding.top += 34;
+  fitPitched(state.map, box, {preset, padding, maxZoom: 16.5, minZoom: 9, animate: animate() && !instant, points: [[w, s], [e, s], [e, n], [w, n]], shift: mobilePortrait() ? -0.08 : null});
+  return true;
 }
 
 function fitMap({instant = false} = {}) {
   if (!state.loaded) return;
-  // A building or a listing with a pin: the building camera (two-point, zoomed to fit) — before the district it
-  // was opened from. A listing without a pin frames its district.
+  // A building, or a listing tied to one (or whose building is still being read): the building camera (two-point, zoomed to
+  // fit) — before the district it was opened from. A listing without a building: its point. Without a point: its district.
   if (frameFocus({instant})) return;
   if (state.panel.mode === 'listing') {
     const r = rowById(state.panel.id), record = r?.area ? areaById(r.area) : r?.province ? provinceRecord(r.province) : null;
@@ -1258,10 +1338,9 @@ function fitMap({instant = false} = {}) {
     if (record) { fitRecord(record, {maxZoom: 15, instant}); return; }
   }
   const area = state.selectedArea ? areaById(state.selectedArea) : null;
-  if (area) { fitRecord(area, {instant}); return; }
-  // A spread Aha (no district stands out) frames the leading province's districts that hold rows.
-  const spread = !state.focusIds.length && state.autoFocus && state.insight?.spread ? state.insight.homeAreaIds : [];
-  const focus = (state.focusIds.length ? state.focusIds : spread).map(areaById).filter(Boolean);
+  if (area) { if (!fitListings(shown(state.baseRows), {instant})) fitRecord(area, {instant}); return; }
+  // A focus (count measure, or chosen by the user) frames its districts; a province filter its province; else the country.
+  const focus = state.focusIds.map(areaById).filter(Boolean);
   const province = $('province').value ? provinceRecord($('province').value) : null;
   if (!focus.length && !province) { fitCountry({instant}); return; }
   const b = boundsOf((focus.length ? focus : [province]).map(recordBounds));
@@ -1269,7 +1348,7 @@ function fitMap({instant = false} = {}) {
   const wide = b.getNorth() - b.getSouth() > 0.3 || b.getEast() - b.getWest() > 0.3;
   const preset = wide ? 'plan' : cameraPreset();
   const pitched = preset !== 'plan' && !mobilePortrait();
-  const target = fitPitched(state.map, b, {preset, padding: pitched ? pitchedPadding() : cameraPadding(), maxZoom: 15, minZoom: 4.5, apply: false,
+  const target = fitPitched(state.map, b, {preset, padding: pitched ? pitchedPadding() : planPadding(b, mobilePortrait() ? 0 : 40), maxZoom: 15, minZoom: 4.5, apply: false,
     points: focus.length ? focus.flatMap(recordPoints) : null, shift: mobilePortrait() && !wide ? -0.12 : null});
   if (!target) return;
   // A province is fitted whole: its เขต/อำเภอ are drawn at every zoom (province view), so no zoom floor is needed.
@@ -1279,7 +1358,8 @@ function fitMap({instant = false} = {}) {
 /**
  * Labels: the selection and the focus first (from AREA_MIN_ZOOM), then — once the map is close enough to read
  * them — the other districts of the scope with the most of the measure as quiet chips (bounded: fewer on a phone).
- * Each chip carries the value and a swatch of its ramp colour (the legend link).
+ * Each chip carries the value, a swatch of its ramp colour (the legend link) and, beside a price, how many listings it
+ * stands on.
  */
 function areaLabelItems() {
   const m = state.areaModel;
@@ -1288,10 +1368,13 @@ function areaLabelItems() {
   // Below district zoom only the province view labels districts (its focus / selection; quiet chips need zoom ≥ 9).
   if (zoom < AREA_MIN_ZOOM && !$('province').value) return [];
   const focus = new Set(state.selectedArea ? [state.selectedArea] : state.focusIds);
-  const quietOK = zoom >= 9;
+  const quietOK = zoom >= 9 || Boolean($('province').value);
   const price = u.id === 'price';
+  // A building fills the view: the only price on it is the listing's own.
+  if (price && zoom >= 16 && twoPoint()) return [];
   const pool = m.areas.filter(a => (price ? a.value != null : a.value > 0));
-  const byRank = (a, b) => b.value - a.value || b.count - a.count;
+  // A median that stands on more listings is placed first; then the higher value.
+  const byRank = (a, b) => (price ? b.priceN - a.priceN : 0) || b.value - a.value || b.count - a.count;
   // Navigating (a district, building or listing is open): the frames on screen keep their label first,
   // so the neighbouring เขต/อำเภอ is one click away (refreshed on moveend).
   const navigating = Boolean(state.selectedArea) || ['building', 'listing'].includes(state.panel.mode);
@@ -1300,11 +1383,22 @@ function areaLabelItems() {
   const quietLimit = !quietOK ? 0 : focus.size ? (mobilePortrait() ? 0 : 12) : (mobilePortrait() ? 10 : 30);
   const others = quietLimit ? pool.filter(a => !focus.has(a.id) && !nearIds.has(a.id)).sort(byRank).slice(0, quietLimit) : [];
   const ordered = [...pool.filter(a => focus.has(a.id)), ...near, ...others];
-  const amounts = n => T(`${num(n)} ราคา`, `${num(n)} ${plural(n, 'asking amount', 'asking amounts')}`);
-  return ordered.map(a => ({id: a.id, name: a.name, value: price ? `฿${num(Math.round(a.value))}` : num(a.value), state: a.state, quiet: focus.size > 0 && !focus.has(a.id),
-    selected: a.id === state.selectedArea, center: navigating && state.labelView.has(a.id) ? state.labelView.get(a.id) : a.label, swatch: a.fill || '',
-    title: price ? `${areaLabel(a)} · ${T(DATASET.medianTh, DATASET.medianEn)} ฿${num(Math.round(a.value))} · ${amounts(a.priceN)} · ${listings(a.count)}`
-      : `${areaLabel(a)} · ${listings(a.value)}${a.priceN >= PRICE_MIN_N ? ` · ${T(DATASET.medianTh, DATASET.medianEn)} ฿${num(Math.round(a.priceMedian))} (${amounts(a.priceN)})` : ''}`}));
+  return ordered.map(a => ({id: a.id, name: EN() && a.nameEn ? a.nameEn : a.name, value: price ? shortBaht(a.value) : num(a.value), note: price ? tagNote(a.priceN) : '', state: a.state, quiet: focus.size > 0 && !focus.has(a.id),
+    selected: a.id === state.selectedArea, center: navigating && state.labelView.has(a.id) ? state.labelView.get(a.id) : a.label, box: navigating ? null : a.bbox, swatch: a.fill || '',
+    title: priceTitle(areaLabel(a), a, price ? '' : listings(a.value))}));
+}
+/** The marks with a price in view as boxes (px), the district chips keep off them where they can: from the zoom tags are drawn at. */
+function markBoxes() {
+  const map = state.map;
+  if (!map || state.metric !== 'price' || map.getZoom() < TAG_MIN_ZOOM) return [];
+  return shown(detailRows()).filter(r => hasPoint(r) && unitPriceOf(r) != null).slice(0, 80).map(r => { const p = map.project(markerOf(r)); return {left: p.x - 34, right: p.x + 34, top: p.y - 32, bottom: p.y + 10}; });
+}
+/** The number beside a tag's price: how many listings the median stands on, in the shortest words. */
+const tagNote = n => T(`จาก ${num(n)}`, `from ${num(n)}`);
+/** A tag in full: the place, its median with the unit and the listings behind it, the range, the listings in all. */
+function priceTitle(name, a, first = '') {
+  const range = a.priceN > 1 ? rangeText({n: a.priceN, min: a.priceMin, max: a.priceMax}) : '';
+  return [name, first, a.priceN ? `${T(DATASET.medianTh, DATASET.medianEn)} ${num(Math.round(a.priceMedian))} ${T(DATASET.perUnitTh, DATASET.perUnitEn)} ${fromListings(a.priceN)}` : '', range, first ? '' : listings(a.count)].filter(Boolean).join(' · ');
 }
 
 /**
@@ -1362,7 +1456,7 @@ function buildingScreenBox() {
 }
 function scheduleLabelView() {
   clearTimeout(scheduleLabelView.timer);
-  scheduleLabelView.timer = setTimeout(() => { if (state.loaded) { syncMapFocus(); refreshLabelView(); ensureFramesInView(); renderLegend(); } }, 60);
+  scheduleLabelView.timer = setTimeout(() => { if (state.loaded) { syncMapFocus(); refreshLabelView(); ensureFramesInView(); renderLegend(); if (state.panel.mode === 'overview' && !state.focusIds.length) updateMassing(); } }, 60);
 }
 
 /**
@@ -1382,30 +1476,92 @@ function syncMapFocus() {
   if (key !== syncMapFocus.key) updateSpatialLayers();
 }
 
-/** A small square (lon/lat ring) around a point: the massing region of a listing with a pin. */
+/** A small square (lon/lat ring) around a point: the massing region of a listing. */
 function squareAround(lon, lat, metres = 250) {
   const dy = metres / 110574, dx = metres / (111320 * Math.cos((lat * Math.PI) / 180));
   return [[lon - dx, lat - dy], [lon + dx, lat - dy], [lon + dx, lat + dy], [lon - dx, lat + dy], [lon - dx, lat - dy]];
 }
+/** How far round a listing the buildings are drawn in detail (± m): the one being looked at, and the others on view — a street
+ *  camera's ray (60 m) and the whole building it meets lie inside it. */
+const REGION_OPEN_M = 300, REGION_M = 150;
+/** The most listings the buildings are read round at once (nearest the middle of the map first), and the zoom they are read from. */
+const REGION_ROWS = 60, REGION_MIN_ZOOM = 12;
+const metresApart = (a, b) => Math.hypot((a[0] - b[0]) * 111320 * Math.cos((a[1] * Math.PI) / 180), (a[1] - b[1]) * 110574);
 
 /**
- * Massing focus regions: around the open building, the open listing's pin, else the selected district, else the
- * focus. A building view keeps its building (and a ring of neighbours) in the focus tier.
+ * The listings the focus tier surrounds: the open one and its neighbours, the listings of the district or focus on view, or —
+ * on the open map from REGION_MIN_ZOOM — those on screen. Detail stands round the listings only; the rest of the town is the
+ * quiet city tier (focus + quiet).
  */
-function massingRegions() {
+function rowsToSurround() {
+  const map = state.map, open = state.panel.mode === 'listing' ? rowById(state.panel.id) : null;
+  if (state.panel.mode === 'building') return state.buildingSel?.rows.filter(hasPoint) || [];
+  const at = hasPoint(open) ? [open.longitude, open.latitude] : map.getCenter().toArray();
+  const distance = r => metresApart(at, [r.longitude, r.latitude]);
+  let list = shown(state.rows).filter(r => hasPoint(r) && canLink(r));
+  if (open) list = hasPoint(open) ? [open, ...list.filter(r => r !== open && distance(r) < 1500)] : [];
+  else if (!state.selectedArea && !state.focusIds.length) {
+    if (map.getZoom() < REGION_MIN_ZOOM) return [];
+    const b = map.getBounds(), w = b.getWest(), e = b.getEast(), s = b.getSouth(), n = b.getNorth();
+    list = list.filter(r => r.longitude >= w && r.longitude <= e && r.latitude >= s && r.latitude <= n);
+  }
+  return list.sort((a, b) => (b === open) - (a === open) || distance(a) - distance(b)).slice(0, REGION_ROWS);
+}
+
+/**
+ * Massing focus regions: a square round every listing on view (its street camera and its point), wider round the open one;
+ * round the open building; the outline of a selected district whose listings have no point.
+ */
+function massingRegions(rows) {
   if (state.panel.mode === 'building' && state.buildingSel?.footprint?.bbox) {
     const [w, s, e, n] = state.buildingSel.footprint.bbox, lat = (s + n) / 2;
     const half = Math.max((e - w) * 111320 * Math.cos((lat * Math.PI) / 180), (n - s) * 110574) / 2;
     return [squareAround((w + e) / 2, lat, Math.max(300, half + 150))];
   }
-  if (state.panel.mode === 'listing') {
-    const r = rowById(state.panel.id);
-    if (hasPin(r)) return [squareAround(r.longitude, r.latitude, pinReach(r.id))];
-    const a = r?.area ? areaById(r.area) : null;
-    if (a?.feature) return outerRings(a.feature);
+  if (rows.length) {
+    return rows.flatMap(r => {
+      const m = r.id === state.panel.id ? REGION_OPEN_M : REGION_M, point = [r.longitude, r.latitude];
+      return r.cam && metresApart(r.cam, point) > 40 ? [squareAround(...r.cam, m), squareAround(...point, m)] : [squareAround(...(r.cam || point), m)];
+    });
   }
-  const records = state.selectedArea ? [areaById(state.selectedArea)] : state.focusIds.map(areaById);
+  const r = state.panel.mode === 'listing' ? rowById(state.panel.id) : null;
+  const records = r?.area ? [areaById(r.area)] : state.selectedArea ? [areaById(state.selectedArea)] : state.focusIds.map(areaById);
   return records.map(a => a?.feature).filter(Boolean).flatMap(outerRings);
+}
+
+/**
+ * Ask the focus tier for the buildings round the listings on view, from the right source: the unit files of their provinces
+ * first (they say where CityMETER Building V4 is read), then the tier once — OpenStreetMap, and CityMETER where it has none.
+ */
+function updateMassing() {
+  if (!state.loaded || !state.massing) return;
+  const rows = rowsToSurround(), regions = massingRegions(rows);
+  const codes = [...new Set([...rows.map(r => r.province), ...(regions.length && !rows.length ? wantedProvinces() : [])].filter(Boolean))];
+  state.buildingUnits?.ensureMany(codes);
+  if (state.buildingUnits && !codes.every(c => state.buildingUnits.settled(c))) return;   // asked again when they arrive (init: onLoad)
+  const target = twoPoint() ? focusTarget() : null;
+  const anchorPoints = target ? [target.anchor] : rows.length ? rows.map(markerOf)
+    : (state.selectedArea ? [areaById(state.selectedArea)] : state.focusIds.map(areaById)).filter(Boolean).map(r => r.label).filter(Array.isArray);
+  state.massingRows = new Set(rows.map(r => r.id));
+  const zones = regions.length ? state.buildingUnits?.zonesFor(regions) || [] : [];
+  state.massing.update({regions, hosts: [], anchors: anchorPoints.length ? anchorPoints : [state.map.getCenter().toArray()], zones, venues: searchPoints(rows), enabled: true, city: state.view3d,
+    zoom: state.map.getZoom(), latitude: state.map.getCenter().lat})?.then(result => { if (result?.cached) onMassing(null); }).catch(e => console.warn('Massing', e));
+}
+/**
+ * A massing result is on screen: which listings it answers for. A result cut short — more tiles than one focus holds, a phone's
+ * lighter budget, a building tile that failed — answers for the open listing alone, or for none; “no building found” is never
+ * said from a reading that was not made.
+ */
+function onMassing(result) {
+  if (result) {
+    state.massingWhole = result.tiles > 0 && !result.cm?.failed;
+    state.massingCut = Boolean(result.truncated || result.near || result.cm?.truncated);
+    $('map-status').dataset.massing = `${result.features || 0}`;
+  }
+  const open = state.panel.mode === 'listing' && state.massingRows.has(state.panel.id) ? [state.panel.id] : [];
+  state.readRows = !state.massingWhole ? new Set() : state.massingCut ? new Set(open) : state.massingRows;
+  applyJoin();
+  renderLegend();
 }
 
 function updateSpatialLayers() {
@@ -1414,27 +1570,22 @@ function updateSpatialLayers() {
   // camera and the x-ray stand on the drawn ground (js/shell/camera.js).
   state.terrain?.setEnabled(state.view3d && state.budget.terrain);
   const code = $('province').value, u = unit(), price = u.id === 'price';
-  const pm = state.provinceLayers?.update({rows: provinceScopeRows(), selectedCode: code, visible: true, metric: state.metric, cohortProvinces: state.cohortProvinces}) || null;
+  const pm = state.provinceLayers?.update({rows: provinceScopeRows(), selectedCode: code, visible: true, metric: state.metric, cohortProvinces: state.cohortProvinces, priceRamp: state.priceRamp}) || null;
   state.provinceModel = pm;
   const focusIds = mapFocusIds();
   syncMapFocus.key = focusIds.join(',');
+  syncFillSwitch();
   state.areaLayers?.update({model: state.areaModel, selectedId: state.selectedArea, focusIds, outlineFocus: true, visible: state.showAreas, provinceCode: code});
-  state.labels?.update(state.showAreas ? areaLabelItems() : [], {visible: state.showAreas});
-  // Province chips after the district chips: they keep clear of them (installAreaLabels `avoid`), so they lay out second.
-  state.provinceLabels?.update(pm ? pm.provinces.filter(p => (price ? p.value != null : p.value > 0) || (p.code === code && p.value != null && p.state !== 'out_of_scope')).sort((a, b) => (b.code === code) - (a.code === code) || b.value - a.value)
-    .map(p => ({id: p.code, name: p.name, value: price ? `฿${num(Math.round(p.value))}` : num(p.value), state: p.state, quiet: Boolean(code) && p.code !== code, selected: p.code === code, center: p.label, swatch: p.fill || '',
-      title: price ? `${provinceName(p.code)} · ${T(DATASET.medianTh, DATASET.medianEn)} ฿${num(Math.round(p.value))} · ${T(`${num(p.priceN)} ราคา`, `${num(p.priceN)} amounts`)} · ${listings(p.count)}` : `${provinceName(p.code)} · ${listings(p.value)}`})) : [], {visible: true});
+  const chips = state.showAreas ? areaLabelItems() : [];
+  state.labels?.update(chips, {visible: state.showAreas});
+  // Province chips after the district chips: they keep clear of them (installAreaLabels `avoid`), so they lay out second. The
+  // selected province is named by its districts (its own figure leads the panel); without a district to name, by its chip.
+  state.provinceLabels?.update(pm ? pm.provinces.filter(p => (price ? p.value != null : p.value > 0) && !(p.code === code && chips.length))
+    .sort((a, b) => (b.code === code) - (a.code === code) || (price ? b.priceN - a.priceN : 0) || b.value - a.value)
+    .map(p => ({id: p.code, name: EN() && p.nameEn ? p.nameEn : p.name, value: price ? shortBaht(p.value) : num(p.value), note: price ? tagNote(p.priceN) : '', state: p.state, quiet: Boolean(code) && p.code !== code, selected: p.code === code, center: p.label, box: provinceRecord(p.code)?.bbox, swatch: p.fill || '',
+      title: priceTitle(provinceName(p.code), p, price ? '' : listings(p.value))})) : [], {visible: true});
   renderLegend();
-  const target = twoPoint() ? focusTarget() : null;
-  const anchorPoints = target ? [target.anchor]
-    : (state.selectedArea ? [areaById(state.selectedArea)] : state.focusIds.map(areaById)).filter(Boolean).map(r => r.label).filter(Array.isArray);
-  const anchors = anchorPoints.length ? anchorPoints : [state.map.getCenter().toArray()];
-  const regions = massingRegions();
-  // Which listing region this request reads (widenPinReach acts only on a result of the listing's own region).
-  const r = state.panel.mode === 'listing' ? rowById(state.panel.id) : null;
-  state.massingFor = hasPin(r) ? `listing:${r.id}:${pinReach(r.id)}` : '';
-  // OpenStreetMap buildings only: this repository carries no building-unit files, so no other source is asked for.
-  state.massing?.update({regions, hosts: [], anchors, zones: [], venues: [], enabled: true, city: state.view3d, zoom: state.map.getZoom(), latitude: state.map.getCenter().lat})?.catch(e => console.warn('Massing', e));
+  updateMassing();
   applyJoin();
   state.pins?.layout();
 }
@@ -1451,6 +1602,20 @@ function provinceAt(point) {
   const layers = ['province-fill'].filter(id => state.map.getLayer(id));
   const f = layers.length ? state.map.queryRenderedFeatures(point, {layers})[0] : null;
   return f ? String(f.id ?? f.properties?.id) : '';
+}
+
+/**
+ * The zoom the choropleth switches off at (js/map-layers.js: a hard switch). On the price measure an open district whose
+ * listings have points shows them without a fill under them from MARKS_ZOOM: marks and fill share one ramp, and a mark on
+ * its own colour is not seen. A whole number: a paint step that reads both the zoom and a feature's state is evaluated at the
+ * zoom of the tile, so a switch at 10.5 would in fact wait for zoom 11.
+ */
+const MARKS_ZOOM = 10;
+function syncFillSwitch() {
+  const open = Boolean(state.selectedArea) || ['listing', 'building'].includes(state.panel.mode);
+  const marks = state.metric === 'price' && open && shown(detailRows()).some(hasPoint);
+  const zoom = Math.min(state.terrainActive ? TERRAIN.minZoom : FILL_MAX_ZOOM, marks ? MARKS_ZOOM : FILL_MAX_ZOOM);
+  if (zoom !== fillSwitchZoom()) { setFillSwitchZoom(state.map, zoom); state.labels?.layout(); }
 }
 
 /** What a building under the pointer would open (null: nothing → the click falls through): its one listing, else the building. */
@@ -1536,12 +1701,9 @@ function installSpatialLayers() {
     tileUrl: t => (state.tileTemplate ? state.tileTemplate.replace('{z}', t.z).replace('{x}', t.x).replace('{y}', t.y) : ''),
     // A phone shapes the focus buildings round the camera only (js/shell/maplibre-guard.js#mapBudget).
     budget: state.budget.level === 'full' ? null : state.budget,
-    onResult: result => {
-      state.massingReadFor = state.massingFor; // a result is always the latest request's (stale ones are dropped)
-      $('map-status').dataset.massing = `${result.features || 0}`;
-      applyJoin();
-      renderLegend();
-    },
+    // CityMETER Building V4 where OpenStreetMap has no building (js/shell/building-units.js); credited in the attribution while drawn.
+    cmTileUrl, cmAttribution: CM_ATTRIBUTION,
+    onResult: onMassing,             // always the latest request's (stale results are dropped)
   });
   // The building being looked at, drawn over every other building and over road names (below place labels and pins).
   try { state.xray = installVenueXray(map, {beforeId: VENUE_XRAY_BEFORE, colors: xrayColors()}); }
@@ -1551,13 +1713,13 @@ function installSpatialLayers() {
     onSelect: r => selectListing(r.id, {fly: false, showPopup: true, fromPin: true}),
     onHover: (r, el) => state.listingLabels?.hover(r, el),
     // Icon + number (icons instead of long text on the map); the sentence stays in the title.
-    onLayout: stats => renderMapStatus(stats),
+    onLayout: stats => renderMapStatus(stats), amountText,
   });
   // Terrain mode at hilly sites (js/shell/terrain.js): 3D ground + hillshade; the district fill switches off at site scale.
   try {
     state.terrain = installTerrain(map, {beforeId: 'water', colors: terrainColors(), onChange: active => {
-      setFillSwitchZoom(map, active ? TERRAIN.minZoom : FILL_MAX_ZOOM);
       state.terrainActive = active;
+      syncFillSwitch();
       renderLegend();
       state.labels?.layout();
       onGroundChange();
@@ -1566,16 +1728,15 @@ function installSpatialLayers() {
   } catch (e) { state.terrain = null; console.warn('Terrain unavailable', e); }
   state.listingLabels = installListingLabels(map, $('map'), {
     onSelect: r => selectListing(r.id, {fly: false, showPopup: true, fromPin: true}),
-    bounds: () => state.pins?.bounds?.() || {left: 0, top: 0, right: map.getContainer().clientWidth, bottom: map.getContainer().clientHeight, exclusions: []},
+    bounds: () => { const b = state.pins?.bounds?.() || {left: 0, top: 0, right: map.getContainer().clientWidth, bottom: map.getContainer().clientHeight, exclusions: []}; return {...b, bottom: Math.min(b.bottom, map.getContainer().clientHeight - sheetSpace())}; },
     // In the building view a label never sits on the building being looked at (as the district chips).
     avoid: () => { const b = buildingScreenBox(); return b ? [{left: b.minX - 4, right: b.maxX + 4, top: b.minY - 4, bottom: b.maxY + 4}] : []; },
     radius: (r, zoom) => (zoom >= DETAIL_MIN_ZOOM ? Math.max(4, Math.min(20, pinRadius(r, zoom))) : pinRadius(r, zoom)),
     isPhone: mobilePortrait,
     finePointer: () => matchMedia('(hover: hover) and (pointer: fine)').matches,
-    num, priceText,
+    amountText, madeText, fill: r => fillOf(r, look()),
     groupName: r => state.data.groups[r.group]?.short || state.data.groups[r.group]?.label || '',
-    // Place words a label may drop (the map already shows the place): the province in Thai and English.
-    placesOf: r => { const p = provinceByCode(r.province); return [p?.th, p?.en, ...(r.province === 'BKK' ? ['กรุงเทพฯ', 'กรุงเทพ', 'Bangkok'] : [])].filter(Boolean); },
+    noteText: r => (r.link ? `${buildingText(r.link, r)} · ${HOUSE_NOT_CONFIRMED()}` : isApproximate(r) ? APPROXIMATE() : isUnverifiedPoint(r) ? UNVERIFIED() : ''),
   });
   updatePins();
   updateSpatialLayers();
@@ -1584,10 +1745,10 @@ function installSpatialLayers() {
     // A map started again after a lost context returns to where the reader was (a building view is framed anew).
     const resume = state.resumeView; state.resumeView = null;
     const r = state.panel.mode === 'listing' ? rowById(state.panel.id) : null;
-    // A deep link to a listing with a pin opens on its building (a 90 m box until the tiles arrive).
+    // A deep link to a listing with a point opens on its building (a 90 m box until the tiles arrive).
     if (twoPoint()) frameFocus({instant: true});
     else if (resume) state.map.jumpTo(resume);
-    else if (r && (r.area || r.province)) fitRecord(r.area ? areaById(r.area) : provinceRecord(r.province), {maxZoom: 15, instant: true});
+    else if (r && !hasPoint(r) && (r.area || r.province)) fitRecord(r.area ? areaById(r.area) : provinceRecord(r.province), {maxZoom: 15, instant: true});
     else fitMap({instant: true});
     state.lastPreset = cameraPreset();
   }
@@ -1615,24 +1776,20 @@ function trackAttribution(map) {
 }
 
 /**
- * Ramp tick labels on the ramp's actual width (the phone dock narrows it): a label that would touch the one before it
- * steps aside; the highest value keeps its tick and the one before it steps aside instead (js/scales.js#rampTicks
- * already spaces them for the narrowest ramp; this is the safety net for fonts and widths it cannot know).
+ * Ramp tick labels on the ramp's actual width (the phone dock narrows it): the lowest and the highest value keep their
+ * ticks, then the median of a price ramp; any other label that would touch one of them steps aside (js/scales.js already
+ * spaces them for the legend's width; this is the safety net for fonts and widths it cannot know).
  */
 function spaceTicks(root) {
   for (const ramp of root?.querySelectorAll('.ramp-ticks') || []) {
     const ticks = [...ramp.querySelectorAll('.ramp-tick')];
     ticks.forEach(t => t.classList.remove('is-crowded'));
     if (ticks.length < 3 || !ramp.offsetWidth) continue;
-    const shown = [ticks[0]];
-    for (const t of ticks.slice(1)) {
-      const last = t === ticks.at(-1);
-      while (shown.length > 1 && shown.at(-1).getBoundingClientRect().right + 4 > t.getBoundingClientRect().left) {
-        if (!last) break;
-        shown.pop().classList.add('is-crowded');
-      }
-      if (shown.at(-1).getBoundingClientRect().right + 4 > t.getBoundingClientRect().left && !last) { t.classList.add('is-crowded'); continue; }
-      shown.push(t);
+    const touch = (a, b) => { const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); return x.right + 4 > y.left && y.right + 4 > x.left; };
+    // The ends first, then the ticks a legend must keep (the median of a price ramp), then the others where they have room.
+    const kept = [];
+    for (const t of [ticks[0], ticks.at(-1), ...ticks.slice(1, -1).filter(x => x.classList.contains('is-key')), ...ticks.slice(1, -1).filter(x => !x.classList.contains('is-key'))]) {
+      if (kept.some(k => touch(k, t))) t.classList.add('is-crowded'); else kept.push(t);
     }
   }
 }
@@ -1688,8 +1845,9 @@ function initMap() {
     state.legendObserver ||= trackLegend();
     document.fonts?.ready?.then(() => spaceTicks($('map-legend')));
     state.freeBoxObserver ||= watchFreeBox();
-    state.labels = installAreaLabels(state.map, $('map'), {className: 'neighborhood-label', hostId: 'area-labels', hostLabel: T('เขต/อำเภอบนแผนที่', 'Districts on the map'), minZoom: PROVINCE_VIEW_MIN_ZOOM, verb: T('กดเพื่อสำรวจพื้นที่', 'press to explore the area'), onSelect: id => selectArea(id, {fromMap: true}), reservedBottom: labelBottomSpace, maxLabels: 40});
-    state.provinceLabels = installAreaLabels(state.map, $('map'), {className: 'province-label', hostId: 'province-labels', hostLabel: T('จังหวัดบนแผนที่', 'Provinces on the map'), minZoom: 0, maxZoom: PROVINCE_LABEL_MAX_ZOOM, verb: T('กดเพื่อดูจังหวัด', 'press to open the province'), detailZoomClass: false, onSelect: code => { if (state.cohortProvinces.has(code)) selectProvince(code); }, reservedBottom: labelBottomSpace, maxLabels: 77, avoid: '.neighborhood-label:not([hidden])'});
+    state.labels = installAreaLabels(state.map, $('map'), {className: 'neighborhood-label', hostId: 'area-labels', hostLabel: T('เขต/อำเภอบนแผนที่', 'Districts on the map'), minZoom: PROVINCE_VIEW_MIN_ZOOM, verb: T('กดเพื่อสำรวจพื้นที่', 'press to explore the area'), onSelect: id => selectArea(id, {fromMap: true}), reservedBottom: labelBottomSpace, maxLabels: 40,
+      reach: () => (state.selectedArea || state.focusIds.length || ['building', 'listing'].includes(state.panel.mode) ? 54 : mobilePortrait() ? 92 : 114), marks: markBoxes});
+    state.provinceLabels = installAreaLabels(state.map, $('map'), {className: 'province-label', hostId: 'province-labels', hostLabel: T('จังหวัดบนแผนที่', 'Provinces on the map'), minZoom: 0, maxZoom: PROVINCE_LABEL_MAX_ZOOM, verb: T('กดเพื่อดูจังหวัด', 'press to open the province'), detailZoomClass: false, onSelect: code => { if (state.cohortProvinces.has(code)) selectProvince(code); }, reservedBottom: labelBottomSpace, maxLabels: 77, avoid: '.neighborhood-label:not([hidden])', reach: () => (mobilePortrait() ? 92 : 114)});
     state.map.on('zoomend', () => { if (state.loaded) renderLegend(); });
     // Coalesced: a camera fit jumps the map many times in one task; labels and frame loading follow the last position.
     state.map.on('moveend', scheduleLabelView);
@@ -1885,6 +2043,7 @@ function openMobilePanel({frame = true} = {}) {
   $('mobile-panel').setAttribute('aria-expanded', 'true');
   $('map-aha').hidden = true;
   if (frame && !wasOpen && state.loaded && twoPoint()) frameFocus();
+  if (!wasOpen) setTimeout(layoutLabels, 240);      // once the sheet stands (styles.css: .2 s)
 }
 function closeMobilePanel() {
   const wasOpen = $('panel').classList.contains('is-open');
@@ -1893,10 +2052,11 @@ function closeMobilePanel() {
   if (mobilePortrait()) {
     $('mobile-panel').focus({preventScroll: true});
     if (state.panel.mode === 'overview') renderPanel();
-    else if (wasOpen && state.loaded && state.panel.mode === 'area') { const a = areaById(state.panel.id); if (a) fitRecord(a); }
+    else if (wasOpen && state.loaded && state.panel.mode === 'area') { const a = areaById(state.panel.id); if (a && !fitListings(shown(state.baseRows))) fitRecord(a); }
     // The building fills the larger map again.
     else if (wasOpen && state.loaded && twoPoint()) frameFocus();
     updateSpatialLayers();
+    setTimeout(layoutLabels, 240);
   }
 }
 
@@ -1964,9 +2124,18 @@ function refreshOptionCounts() {
   $('size-field').hidden = !state.data.hasFloors;
   // Every province that holds a row of the dataset, with the rows of the cohort on view.
   setOptions('province', [...provinceList()].filter(p => held.has(p.code)).sort((a, b) => COLLATOR.compare(a.th, b.th)).map(p => [p.code, `${provinceName(p.code)} (${num(provinces.get(p.code) || 0)})`]));
-  $('category-items').innerHTML = state.data.groups.map(g => `<span>${cueMarkup(g.series)}${esc(g.label)}</span>`).join('');
+  renderShapeKey();
+}
+
+/**
+ * The key of the marks' shapes: a shape is the date of the evidence. On the price measure a mark's colour is its price per
+ * unit, so the key shows the shapes in one neutral fill; on the count measure each has the colour of its status.
+ */
+function renderShapeKey() {
+  const price = state.metric === 'price', cue = g => cueMarkup(g.series, price ? {fill: 'var(--text-muted)'} : {});
+  $('category-items').innerHTML = state.data.groups.map(g => `<span>${cue(g)}${esc(g.label)}</span>`).join('') + (price ? `<span>${cueMarkup(state.data.groups[0].series, {fill: 'var(--data-no-data)'})}${esc(noUnitPrice())}</span>` : '');
   // The closed key shows the shapes themselves (symbols before words).
-  $('category-cues').innerHTML = state.data.groups.map(g => cueMarkup(g.series)).join('');
+  $('category-cues').innerHTML = state.data.groups.map(cue).join('');
 }
 
 function restoreFromURL() {
@@ -1976,10 +2145,12 @@ function restoreFromURL() {
   syncCohort($('cohort').value);
   for (const f of FIELDS) if (f !== 'cohort' && p.has(f)) { const v = f === 'province' ? provinceCodeFrom(p.get(f)) : p.get(f); if (f === 'search' || [...($(f).options || [])].some(o => o.value === v)) $(f).value = v; }
   if (['areas', 'mix', 'sources'].includes(p.get('view'))) state.view = p.get('view');
-  if (p.get('metric') === 'price' && state.data.hasPrices) state.metric = 'price';
+  // `m=price` of an older link is the default today; `m=count` is written for the other measure.
+  state.metric = p.get('metric') === 'count' || !state.data.hasPrices ? 'count' : 'price';
   if (p.get('area') && areaById(p.get('area'))) state.selectedArea = p.get('area');
   const areas = p.get('areas') || '';
-  if (areas === 'all') { state.autoFocus = false; state.focusAreaIds = []; }
+  // `focus=all` of an older link is the default view today.
+  if (areas === 'all' || areas === 'top') { state.autoFocus = areas === 'top'; state.focusAreaIds = []; }
   else state.focusAreaIds = [...new Set(areas.split(','))].filter(id => areaById(id)).slice(0, 3);
   state.view3d = p.get('view3d') !== '0';
   if (state.selectedArea) state.panel = {mode: 'area', id: state.selectedArea};
@@ -1994,7 +2165,7 @@ function restoreFromURL() {
 /** Browser back / forward (citymeter-shell): show the level the restored address names. */
 function restoreFromHistory() {
   for (const f of FIELDS) $(f).value = '';
-  Object.assign(state, {view: 'areas', metric: 'count', selectedArea: '', focusAreaIds: [], autoFocus: true, panel: overviewPanel(), history: [], buildingSel: null});
+  Object.assign(state, {view: 'areas', metric: DEFAULT_METRIC, selectedArea: '', focusAreaIds: [], autoFocus: false, panel: overviewPanel(), history: [], buildingSel: null});
   restoreFromURL();
   $('toggle-3d').setAttribute('aria-pressed', String(state.view3d));
   update({fit: true});
@@ -2049,7 +2220,7 @@ function wireEvents() {
   });
 
   $('fit-map').onclick = () => { if (state.map) fitMap(); };
-  // ทั้งประเทศ = the whole country with every district filled: no province filter, no focus (?areas=all).
+  // ทั้งประเทศ = the first view: the provinces that hold listings, no province filter, no focus.
   $('country-map').onclick = () => {
     $('province').value = '';
     state.autoFocus = false; state.focusAreaIds = []; state.selectedArea = '';
@@ -2086,6 +2257,7 @@ const PARTIAL = {
   'data/provinces.geojson': ['กรอบจังหวัด', 'แผนที่ไม่แสดงขอบจังหวัด', 'Province outlines', 'The map shows no province outlines'],
   'frames': ['เส้นขอบเขต/อำเภอ', 'บางจังหวัดไม่แสดงเส้นขอบเขต/อำเภอบนแผนที่', 'District outlines', 'Some provinces show no district outlines on the map'],
   'trend': ['กราฟบริบทของพื้นที่', 'ไม่แสดงกราฟบริบทของพื้นที่ ตัวเลขประกาศและแผนที่ยังใช้ได้', 'Area context chart', 'The area context chart is not shown; the listing figures and the map still work'],
+  'units': ['ข้อมูลอาคาร CityMETER', 'บางพื้นที่แสดงเฉพาะอาคารจาก OpenStreetMap บางประกาศจึงอาจยังไม่ผูกกับอาคาร', 'CityMETER building data', 'Some areas show OpenStreetMap buildings only, so some listings may not be tied to a building'],
   'basemap': ['แผนที่ฐาน', 'ถนน แหล่งน้ำ และอาคารพื้นหลังอาจไม่แสดง ข้อมูลในแผงและตารางยังใช้ได้', 'Basemap', 'Roads, water and background buildings may be missing; the panel and the table still work'],
 };
 function partial(key) {
@@ -2112,10 +2284,15 @@ async function init() {
     registerDataNames({index: state.index, raw: rowsJSON});
     if (state.data.dropped) console.warn('Rows outside the area index', state.data.dropped);
     state.rowById = new Map(state.data.rows.map(r => [r.id, r]));
+    // One price ramp for every view, from every listing the page counts, whatever is filtered later.
+    state.priceRamp = buildFixedRamp(state.data.rows.filter(r => !r.dupOf).map(unitPriceOf), {unit: unitWords('price').one, format: v => num(Math.round(v)), short: shortBaht});
     fillHelpRights();
     // Outlines exist for the provinces that hold a row of the dataset (data/listings.json meta.frames).
     state.frames = createFrameStore({index: state.index, fetchJSON, version: RELEASE, onLoad: onFramesLoaded, available: Array.isArray(state.data.meta.frames) ? state.data.meta.frames : null,
       onError: (code, e) => { partial('frames'); console.warn('Province outlines unavailable', code, e); $('map-status').dataset.framesError = code; }});
+
+    state.buildingUnits = createBuildingUnitStore({base: UNITS_FROM, fetchJSON, onLoad: () => { if (state.loaded) updateMassing(); },
+      onError: (code, e) => { if (e?.status !== 404) partial('units'); console.warn('Building units unavailable', code, e); if (state.loaded) updateMassing(); }});
 
     syncCohort('');
     restoreFromURL();

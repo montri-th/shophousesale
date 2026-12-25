@@ -8,7 +8,8 @@
  "idPrefix": "SFS-",
  "tabs": {
   "listings": "01_LISTINGS",
-  "sources": "02_SOURCES"
+  "sources": "02_SOURCES",
+  "views": "17_SV_VIEW"
  },
  "columns": [
   "listing_id",
@@ -44,6 +45,67 @@
   "found_via",
   "sv_image_month"
  ],
+ "optionalColumns": [
+  "units_for_price",
+  "units_basis",
+  "price_per_unit_thb",
+  "evidence_date",
+  "evidence_date_basis"
+ ],
+ "notStated": [
+  "unknown",
+  "not stated",
+  "n/a",
+  "na",
+  "none",
+  "-",
+  "–",
+  "ไม่ระบุ",
+  "ไม่ทราบ",
+  "ไม่มีข้อมูล"
+ ],
+ "unitsBasis": {
+  "stated": "stated",
+  "photo_count": "photo_count",
+  "frontage_4m": "frontage_4m",
+  "unknown": "",
+  "": ""
+ },
+ "unitFrontageM": 4,
+ "evidenceBasis": {
+  "listed": "listed",
+  "updated": "updated",
+  "sv_image": "sv_image",
+  "page_live": "page_live",
+  "live_undated": "page_live",
+  "none": "",
+  "": ""
+ },
+ "freshMonths": 12,
+ "viewColumns": [
+  "listing_id",
+  "view_kind",
+  "cam_lat",
+  "cam_lon",
+  "heading",
+  "sign_seen"
+ ],
+ "views": {
+  "kinds": [
+   "sign",
+   "building",
+   "pin",
+   "same_as"
+  ],
+  "camera": [
+   "sign",
+   "building"
+  ],
+  "fallback": [
+   "pin"
+  ],
+  "farM": 100
+ },
  "listed": {
   "column": "dataset_status",
   "value": "verified"
@@ -57,6 +119,7 @@
   "open_undated",
   "older"
  ],
+ "removedStatus": "removed",
  "foundVia": [
   "listing_site",
   "street_view_sign"
@@ -130,10 +193,30 @@
   "FazWaz",
   "Meezub"
  ],
+ "portalHosts": {
+  "teedin108.com": "Teedin108",
+  "nayoo.co": "NaYoo",
+  "thaihometown.com": "Thaihometown",
+  "zmyhome.com": "ZmyHome",
+  "propertydit.com": "Propertydit",
+  "9teedin.com": "9teedin",
+  "dotproperty.co.th": "DotProperty",
+  "hipflat.co.th": "Hipflat",
+  "sengbiz.com": "SengBiz",
+  "mark8.co": "Mark8",
+  "10property.com": "10property",
+  "teedin2.com": "Teedin2",
+  "thaitopproperty.com": "ThaiTopProperty",
+  "baania.com": "Baania",
+  "propertyhub.in.th": "PropertyHub",
+  "fazwaz.co.th": "FazWaz",
+  "meezub.com": "Meezub"
+ },
  "point": {
   "basis": [
    "pin",
    "approx_road",
+   "approx_landmark",
    "approx_area"
   ],
   "sources": [
@@ -173,15 +256,41 @@
     ],
     "sources": [
      "listing_map",
+     "*_check"
+    ],
+    "building": false
+   },
+   {
+    "what": "named_road",
+    "basis": [
+     "approx_road"
+    ],
+    "sources": [
+     "listing_text"
+    ],
+    "building": false
+   },
+   {
+    "what": "landmark",
+    "basis": [
+     "approx_landmark"
+    ],
+    "sources": [
+     "listing_map",
      "listing_text",
      "*_check"
-    ]
+    ],
+    "building": false
    }
   ],
   "reference": {
    "basis": [
     "approx_area"
    ]
+  },
+  "coarse": {
+   "what": "coarse",
+   "maxDecimals": 3
   }
  },
  "kinds": {
@@ -211,42 +320,49 @@
  },
  "groups": [
   {
-   "id": "available",
-   "th": "หน้าประกาศยังแสดง",
-   "short": "ยังแสดง",
-   "en": "Listing still showing",
-   "shortEn": "Showing"
+   "id": "fresh",
+   "th": "หลักฐานไม่เกิน 12 เดือน",
+   "short": "ไม่เกิน 12 เดือน",
+   "en": "Evidence within 12 months",
+   "shortEn": "Within 12 months"
   },
   {
-   "id": "open_undated",
-   "th": "ยังเปิด ไม่ระบุวันที่",
-   "short": "ไม่ระบุวันที่",
-   "en": "Open, undated",
-   "shortEn": "Undated"
+   "id": "live",
+   "th": "ไม่มีวันลงประกาศ ยังแสดงเมื่อตรวจ",
+   "short": "ยังแสดงเมื่อตรวจ",
+   "en": "No listing date, still showing when checked",
+   "shortEn": "Showing when checked"
   },
   {
    "id": "older",
-   "th": "ประกาศเก่า",
-   "short": "เก่า",
-   "en": "Older listing",
+   "th": "ประกาศเก่า (เกิน 12 เดือน หรือชีตบันทึกว่าเก่า)",
+   "short": "ประกาศเก่า",
+   "en": "Older listing (over 12 months, or older in the sheet)",
    "shortEn": "Older"
   }
  ],
- "priceMinN": 5,
+ "dateBases": [
+  "listed",
+  "updated",
+  "sv_image",
+  "page_live",
+  "checked"
+ ],
+ "priceFewN": 5,
  "unitRow": "one listing of 01_LISTINGS: an advertisement for sale seen on a listing site, or a sign seen on a building in street imagery, on the day it was checked — never a building, a unit, a vacancy or a transaction",
- "unitPrice": "sale_price_thb: the price the listing asks, baht for what the listing offers — not a sale price, not a valuation",
+ "unitPrice": "sale_price_thb ÷ the units it is asked for: the price a listing asks, baht per unit (one shophouse bay) — not a sale price and not a valuation",
  "countRuleTh": "เกณฑ์นับของชีตวิจัย: รายการที่ชีตให้สถานะ verified คือผ่านด่านของชุดข้อมูล G1–G5 ตามหลักฐาน · ชีตชุดขายอ้างเลขด่านโดยไม่ได้เขียนรายการด่านไว้ รายการนี้อ่านจากทะเบียนชุดให้เช่าที่เป็นคู่กัน (ประเภทอาคาร · หน้าประกาศยังแสดง · ตำแหน่งระดับถนนขึ้นไป · ราคาที่ขอ · มีหน้าของตัวเอง) · ประกาศซ้ำของอาคารเดียวกันที่ชีตผูกกลุ่มไว้นับครั้งเดียว",
  "countRuleEn": "The sheet’s count rule: a listing the research sheet marks verified passes the dataset’s gates G1–G5 on the evidence. The sale sheet cites the gates by number without writing them out; the list is read from the rental register it is paired with (a building of the type · the page still showing · a position at street level or better · an asking amount · a page of its own). Duplicate listings of one building that the sheet groups count once.",
- "showRuleTh": "หน้าเว็บแสดงทุกรายการของทะเบียนวิจัยที่ระบุจังหวัดและแหล่งให้แสดงได้ ทั้งที่ผ่านเกณฑ์นับของชีตและที่ยังรอตรวจ พร้อมสถานะของแต่ละรายการตามชีต · ประกาศซ้ำของอาคารเดียวกันแสดงใต้รายการหลักและไม่นับซ้ำ · ตามที่เจ้าของขอ",
- "showRuleEn": "The page shows every listing of the research register that names a province and whose source may be shown — those that pass the sheet’s count rule and those that still wait for a check — each with its status as the sheet states it. A second listing of the same building is shown under the first and never counted twice. At the owner’s request.",
+ "showRuleTh": "หน้าเว็บแสดงทุกรายการของทะเบียนวิจัยที่ระบุจังหวัดและแหล่งให้แสดงได้ ทั้งที่ผ่านเกณฑ์นับของชีตและที่ยังรอตรวจ พร้อมสถานะของแต่ละรายการตามชีต · ประกาศซ้ำของอาคารเดียวกันแสดงใต้รายการหลักและไม่นับซ้ำ · ประกาศที่ชีตบันทึกว่าหน้าต้นทางถูกลบแล้วไม่แสดงและไม่นับ · ตามที่เจ้าของขอ",
+ "showRuleEn": "The page shows every listing of the research register that names a province and whose source may be shown — those that pass the sheet’s count rule and those that still wait for a check — each with its status as the sheet states it. A second listing of the same building is shown under the first and never counted twice. A listing whose page the sheet records as gone is neither shown nor counted. At the owner’s request.",
  "rightsRuleTh": "ข้อเท็จจริงจากประกาศแสดงเฉพาะแหล่งที่ชีตวิจัยบันทึกว่าเผยแพร่ได้ (yes) · แหล่งที่ยังไม่ได้ตรวจสิทธิ์ (unclear) แสดงแค่ที่นับ วันที่ตรวจ และลิงก์ต้นทาง · รายการจากแหล่งที่บันทึกว่าไม่ให้ใช้ภายนอก (no) ไม่อยู่ในไฟล์",
  "rightsRuleEn": "Facts from a listing show only for sources the research sheet records as publishable (yes); a source whose right is not checked yet (unclear) shows where it is counted, the day it was checked and its link; a listing from a source recorded as not allowing outside use (no) is not in the file",
  "rightsOverrideTh": "ชีตวิจัยยังบันทึกสิทธิ์เผยแพร่ของแหล่งเหล่านี้ว่า “ยังไม่ได้ตรวจ” (unclear) ยังไม่มีแหล่งใดที่ชีตบันทึกว่าเผยแพร่ได้ · หน้าเว็บแสดงข้อเท็จจริงและจุดของประกาศจากแหล่งที่ยังไม่ได้ตรวจตามที่เจ้าของขอ ไม่ใช่เพราะแหล่งอนุญาตแล้ว · รายการจากแหล่งที่ชีตบันทึกว่าไม่ให้ใช้ภายนอก (no) ไม่อยู่ในไฟล์",
  "rightsOverrideEn": "The research sheet still records the right to publish from these sources as “not checked yet” (unclear); it records no source as publishable. The page shows the facts and the point of listings from the unchecked sources at the owner’s request, not because a source has given permission. A listing from a source the sheet records as not allowing outside use (no) is not in the file.",
  "rightsOverrideSomeTh": "ชีตวิจัยบันทึกว่าเผยแพร่ได้ (yes) {yes} รายการ และยังไม่ได้ตรวจสิทธิ์เผยแพร่ของแหล่ง (unclear) {unclear} รายการ · หน้าเว็บแสดงข้อเท็จจริงและจุดของประกาศจากแหล่งที่ยังไม่ได้ตรวจตามที่เจ้าของขอ ไม่ใช่เพราะแหล่งอนุญาตแล้ว · รายการจากแหล่งที่ชีตบันทึกว่าไม่ให้ใช้ภายนอก (no) ไม่อยู่ในไฟล์",
  "rightsOverrideSomeEn": "The research sheet records the right to publish as given (yes) for {yes} listings and as “not checked yet” (unclear) for {unclear}. The page shows the facts and the point of listings from the unchecked sources at the owner’s request, not because a source has given permission. A listing from a source the sheet records as not allowing outside use (no) is not in the file.",
- "pointRuleTh": "ปักทุกจุดที่ชีตวิจัยบันทึกให้ประกาศเมื่อจุดอยู่ในจังหวัดของรายการ (คลาดได้ 2 กม. ที่เส้นเขต) · หมุดของประกาศ = จุดระดับหมุดจากแผนที่ของประกาศหรือจากการตรวจของทีมวิจัย · จุดระดับถนน และจุดกล้องของภาพถนนที่เห็นป้าย ปักด้วยสัญลักษณ์โปร่งพร้อมป้าย “ตำแหน่งยังไม่ยืนยัน” · จุดระดับย่านเป็นจุดอ้างอิงของพื้นที่ ไม่ปัก",
- "pointRuleEn": "Every point the research sheet records for a listing is drawn when it lies in the listing’s province (2 km of tolerance at a border). The listing’s pin = a point at pin level from the listing’s own map or from the research team’s check. A point at road level, and the camera position of the street image that shows the sign, are drawn hollow with the label “position not verified”. A point at area level is the reference of an area and is not drawn.",
+ "pointRuleTh": "ปักทุกจุดที่ชีตวิจัยบันทึกให้ประกาศเมื่อจุดอยู่ในจังหวัดของรายการ (คลาดได้ 2 กม. ที่เส้นเขต) · หมุดของประกาศ = จุดระดับหมุดจากแผนที่ของประกาศหรือจากการตรวจของทีมวิจัย · จุดกล้องของภาพถนนที่เห็นป้าย ปักด้วยสัญลักษณ์โปร่งพร้อมป้าย “ตำแหน่งยังไม่ยืนยัน” จนกว่าหน้าเว็บจะพบอาคารที่กล้องหันหา · อาคารที่พบยังไม่ยืนยันเลขที่ · จุดระดับถนน จุดที่ประมาณจากชื่อถนนหรือสถานที่ใกล้เคียงที่ประกาศระบุ และจุดที่บันทึกละเอียดไม่เกินทศนิยม 3 ตำแหน่ง (ราว 100 เมตร) ปักด้วยสัญลักษณ์โปร่งพร้อมป้าย “ตำแหน่งโดยประมาณ” บอกเพียงว่าควรมองหาแถวไหน จึงไม่ผูกกับอาคารใด · จุดระดับย่านเป็นจุดอ้างอิงของพื้นที่ ไม่ปัก",
+ "pointRuleEn": "Every point the research sheet records for a listing is drawn when it lies in the listing’s province (2 km of tolerance at a border). The listing’s pin = a point at pin level from the listing’s own map or from the research team’s check. The camera position of the street image that shows the sign is drawn hollow with the label “position not verified” until the page finds the building the camera faces; the house number of a building found this way is not confirmed. A point at road level, a point estimated from the road or a nearby place the listing names, and a point recorded with three decimals or fewer (about 100 m) are drawn hollow with the label “approximate position”: they say where to look, so they are tied to no building. A point at area level is the reference of an area and is not drawn.",
  "excludedFields": [
   "title_th",
   "address_text (house numbers and landmarks)",
@@ -264,7 +380,7 @@
   "photographs (06_MEDIA)",
   "advisory screens (11_ADVISORY_SCREENS)",
   "review queue (05_REVIEW_QUEUE)",
-  "street survey and image notes (13_STREET_SURVEY, 17_SV_VIEW)",
+  "street survey and image notes (13_STREET_SURVEY; of 17_SV_VIEW only the camera’s point and heading are read)",
   "telephone numbers",
   "names of people, agents and owners",
   "the private contact files"
@@ -276,19 +392,23 @@
   "12_LOCATION_CONTEXT",
   "13_STREET_SURVEY",
   "15_R15_NEW_TOWNS (rows not merged into 01_LISTINGS)",
-  "17_SV_VIEW (image notes)",
+  "17_SV_VIEW: the image’s id and link, its pitch and field of view, and the note",
   "the private contact files"
  ],
  "limits": [
   "The listings were collected for a first round of towns, not for the whole country: a district without a listing here was not found to be empty, and no number on the page is the number of shophouses on the market.",
   "A listing is what a page or a sign showed on the day it was checked; nobody confirmed with the seller that the building is still for sale.",
-  "A price is the price a listing asks for what it offers on that day; it is not a sale price and not a valuation.",
+  "Price per unit is the price a listing asks divided by the units it is asked for, on the day it was seen: not a sale price and not a valuation. The number of units is the listing’s own where it states one, else its frontage ÷ 4 metres; a listing with neither is in no median. A median stands on as few as one listing: its number is always beside it.",
   "Most listings still wait for a check: only the listings that pass the sheet’s count rule were checked against its gates. The others are shown with their status, at the owner’s request.",
   {
    "override": "The research sheet records the right to publish from every source shown here as not checked yet; the facts are shown at the owner’s request, not because a source gave permission. Listings from sources that do not allow outside use are not shown.",
    "overrideSome": "The research sheet has not yet checked the right to publish from {unclear} of the listings shown here ({yes} come from sources it records as publishable); their facts are shown at the owner’s request, not because a source gave permission. Listings from sources that do not allow outside use are not shown.",
    "gate": "The research sheet has not yet checked the right to publish from every source: a listing of an unchecked source shows only where it is counted, its status, the day it was checked and its link. Listings from sources that do not allow outside use are not shown."
   },
-  "A hollow mark is a position the sheet has not verified: a point at road level, or the camera position of the street image that shows a sign — never the building itself."
- ]
+  "A hollow mark is a position the sheet has not verified: a point at road level, or the camera position of the street image that shows a sign. The building the page finds from the camera’s heading, or beside a point, is a reading of the map: its house number is not confirmed, and one building row holds many units."
+ ],
+ "unitPriceRuleTh": "ราคาต่อคูหา = ราคาที่ประกาศขอ ÷ จำนวนคูหา · ใช้จำนวนคูหาที่ประกาศระบุก่อน หรือที่ทีมวิจัยนับจากภาพอาคาร ถ้าไม่มีใช้หน้ากว้าง ÷ 4 เมตร ปัดเป็นจำนวนเต็ม (อย่างน้อย 1) ตามกติกาของชีตวิจัย · ถ้าไม่มีทั้งสองอย่าง แสดงราคาทั้งประกาศและไม่นำไปคิดค่ากลาง",
+ "unitPriceRuleEn": "Price per unit = the price a listing asks ÷ the number of units (one shophouse bay each). The units the listing states come first, or those the research team counted in a photograph of the building; without them, its frontage ÷ 4 metres, rounded to a whole number (at least 1), as the research sheet does. With neither, the listing keeps its whole amount and is in no median.",
+ "evidenceRuleTh": "วันที่ของรายการ = หลักฐานที่มีวันที่ใหม่ที่สุด: วันลงประกาศ วันแก้ประกาศ หรือเดือนของภาพถนนที่เห็นป้าย · ถ้าไม่มี ใช้วันที่ทีมวิจัยเห็นว่าประกาศยังแสดงอยู่ · “ไม่เกิน 12 เดือน” นับถอยจากวันที่อ่านชีต",
+ "evidenceRuleEn": "The date of a listing = its newest dated evidence: the day it was listed, the day it was updated, or the month of the street image that shows the sign. Without one, the day the research team saw it still showing. “Within 12 months” counts back from the day the sheet was read."
 }

@@ -6,7 +6,8 @@
 /**
  * Identity and vocabulary. `key` is the dataset's name in the address (`d=`), a proposal until the dataset registry
  * declares it. The words name what a row is — a listing, never a building — and what an amount is: the amount a listing
- * asks on the day it was checked, never a contract, a transaction or a valuation.
+ * asks, never a contract, a transaction or a valuation. `price…` is the whole amount of a listing; `perUnit…` and
+ * `unitPrice…` the amount divided by the units (คูหา) it is asked for, the measure every area and listing is compared by.
  */
 export const DATASET = Object.freeze({
   key: "shophouseSale",
@@ -26,16 +27,20 @@ export const DATASET = Object.freeze({
   priceUnitEn: "THB",
   pricePerTh: "",
   pricePerEn: "",
-  medianTh: "ค่ากลางราคาที่ขอ",
-  medianEn: "median asking price",
+  perUnitTh: "บาท/คูหา",
+  perUnitEn: "THB per unit",
+  unitPriceTh: "ราคาที่ขอต่อคูหา",
+  unitPriceEn: "asking price per unit",
+  medianTh: "ค่ากลางราคาที่ขอต่อคูหา",
+  medianEn: "median asking price per unit",
   otherPriceTh: "ค่าเช่าที่ขอ",
   otherPriceEn: "asking rent",
   otherUnitTh: "บาท/เดือน",
   otherUnitEn: "THB/month",
   signTh: "ป้ายขาย",
   signEn: "for-sale sign",
-  questionTh: "อาคารพาณิชย์ประกาศขายที่ทีมวิจัยพบ อยู่อำเภอไหน และขอราคาเท่าไร",
-  questionEn: "Where are the shophouses advertised for sale that the research team found, and what price do they ask?",
+  questionTh: "อาคารพาณิชย์ประกาศขายแต่ละเมือง ขอราคาเท่าไรต่อคูหา",
+  questionEn: "What price per unit do shophouse listings ask, town by town?",
 });
 
 /**

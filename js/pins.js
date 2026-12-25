@@ -2,35 +2,40 @@
  * Listing pins: one mark per row that carries a point, never clustered or aggregated.
  *
  * Only rows with a point are drawn: every point the research sheet records for a listing (row.pointKind), which the
- * data file carries only for a row whose facts may be published. The listing's own pin is drawn filled; a point the
- * sheet has not verified — a point at road level, or the camera position of the street image that shows a sign — is
- * drawn HOLLOW (the family's open-outline variant of the same cue: a shape, never another colour or an opacity) and
- * its label says “ตำแหน่งยังไม่ยืนยัน / position not verified”. A point at area level is never in the file. The map
- * legend and the panels say so; a district total never depends on the pins.
+ * data file carries only for a row whose facts may be published. A mark stands where js/model.js#markerOf says: on the
+ * listing's own point, or — once the map has found the building its street camera faces — at the front of that building
+ * (js/listing-building.js). Filled = the listing's own pin, or a listing tied to a building of the map; HOLLOW (the
+ * family's open-outline variant of the same cue: a shape, never another colour or an opacity) = a point on the road the
+ * sheet has not verified and no building found for it; its label says “ตำแหน่งยังไม่ยืนยัน / position not verified”. A mark that
+ * stands beside the building it is tied to (rule `near`) is joined to it by a thin dashed line. A point at area level is
+ * never in the file. The map legend and the panels say so; a district total never depends on the pins.
  *  - focus: rows that carry detail (the focused districts, the selected district/station/building), one symbol per
- *    row in its category series: theme fill + the LDS shape cue of that series (js/cues.js, DATAVIZ-05), outlined in
- *    the marker stroke; every listing is drawn at one size (js/model.js#pinRadius: a listing can be one unit or a
- *    row of them, so none is drawn larger than another);
+ *    row: the shape is the listing's status (the LDS cue of its series, js/cues.js, DATAVIZ-05), outlined in the marker
+ *    stroke. The colour follows the measure (`look`): on the price measure the sample of the listing's price per unit on
+ *    the one ramp of the file — the colour the same price has on an area, a tag, a list and the chart — or the no-data
+ *    grey when it has none; on the count measure the series colour of its status. Every listing is drawn at one size
+ *    (js/model.js#pinRadius: a listing can be one unit or a row of them, so none is drawn larger than another);
  *  - context: the whole filtered scope as quiet grey dots under the focus symbols, at about half the focus size and at
  *    most CONTEXT_MAX_RADIUS, not focusable and not a click target (a click there selects the district); re-sent only
  *    when the filters change.
  * From DETAIL_MIN_ZOOM the focus rows inside the viewport (≤ MAX_DETAIL_PINS, nearest the centre first) become HTML
  * buttons: keyboard-reachable (roving tabindex, arrow keys); co-located rows get bounded screen-space slots around
  * their own anchor (the point never moves; a leader line joins a hovered/selected pin to it). The accessible name is
- * the row's words (type, floors, road) and its asking amount.
+ * the row's words (type, floors, road), its price per unit and the date of its evidence.
  */
-import {hasPoint, hasPin, pinSizeOf, pinRadius, pinSizeExpression} from './model.js';
-import {DATASET} from './dataset.js';
-import {T, num} from './words.js';
+import {hasPoint, isPlaced, markerOf, unitPriceOf, evidenceText, pinSizeOf, pinRadius, pinSizeExpression} from './model.js';
+import {sampleOf} from './scales.js';
+import {T} from './words.js';
 import {cueImage, cueMarkup} from './cues.js';
 import {GEOJSON_MAXZOOM} from './map-layers.js';
+import {isApproximate} from './listing-building.js';
 
 export const DETAIL_MIN_ZOOM = 15.5;
 /** Largest quiet context dot (px of radius): context stays quiet at every zoom. */
 export const CONTEXT_MAX_RADIUS = 6;
 export const MAX_DETAIL_PINS = 320;
-export const PIN_LAYERS = Object.freeze({context: 'listing-context', focus: 'listing-focus', selected: 'listing-selected'});
-const SOURCES = {context: 'listing-context', focus: 'listing-focus', selected: 'listing-selected'};
+export const PIN_LAYERS = Object.freeze({context: 'listing-context', tie: 'listing-tie', focus: 'listing-focus', selected: 'listing-selected'});
+const SOURCES = {context: 'listing-context', tie: 'listing-tie', focus: 'listing-focus', selected: 'listing-selected'};
 
 const intersects = (a, b, gap = 0) => a.left < b.right + gap && a.right > b.left - gap && a.top < b.bottom + gap && a.bottom > b.top - gap;
 const inside = (p, b) => p.x >= b.left && p.x <= b.right && p.y >= b.top && p.y <= b.bottom;
@@ -42,40 +47,46 @@ function cssVar(name, fallback) {
   return value || fallback;
 }
 
-/** Series fills 1–10 (theme palette, read from assets/theme.css). */
-export function seriesColors(count = 10) {
-  return Array.from({length: count}, (_, i) => cssVar(`--series-${i + 1}-fill`, '#8AA4AA'));
-}
 const contextPaint = () => {
   const muted = cssVar('--text-muted', '#7B877D');
   return {'circle-color': ['case', ['>', ['get', 'r'], 0], muted, 'rgba(0,0,0,0)'], 'circle-stroke-color': muted};
 };
-const ICON = series => `listing-cue-${series}`;
-const ICON_HOLLOW = series => `listing-cue-${series}-hollow`;
 const ICON_PX = 16;
-
-/** Register (or refresh) the ten cue icons in the current theme colours, filled and hollow. */
-function installCueIcons(map) {
-  const fills = seriesColors(10), stroke = cssVar('--map-marker-stroke', '#182327');
-  fills.forEach((fill, i) => {
-    for (const [id, image] of [[ICON(i + 1), cueImage(i + 1, {size: ICON_PX, pixelRatio: 2, fill, stroke})],
-      [ICON_HOLLOW(i + 1), cueImage(i + 1, {size: ICON_PX, pixelRatio: 2, fill, stroke, hollow: true})]]) {
-      if (map.hasImage(id)) map.updateImage(id, image);
-      else map.addImage(id, image, {pixelRatio: 2});
-    }
-  });
+/** How marks are coloured: {metric, ramp} — `ramp` is the one price ramp of the file (js/scales.js#buildFixedRamp). */
+export const COUNT_LOOK = Object.freeze({metric: 'count', ramp: null});
+/**
+ * The colour key of a mark: `p<sample>` = its price per unit on the ramp · `none` = no price per unit (no-data grey) · '' =
+ * the series colour of its status (count measure).
+ */
+export function colourKey(row, look = COUNT_LOOK) {
+  if (look.metric !== 'price') return '';
+  const v = unitPriceOf(row);
+  return v == null || !look.ramp ? 'none' : `p${sampleOf(v, look.ramp)}`;
+}
+/** Icon id of a mark: the shape of its status, its colour key, filled or hollow. */
+export const iconOf = (row, look = COUNT_LOOK) => ['listing-cue', row.series, colourKey(row, look), isPlaced(row) ? '' : 'hollow'].filter(x => x !== '').join('-');
+/** The fill of a mark as a colour value. */
+export function fillOf(row, look = COUNT_LOOK) {
+  const key = colourKey(row, look);
+  return key === '' ? cssVar(`--series-${row.series}-fill`, '#8AA4AA') : key === 'none' ? cssVar('--data-no-data', '#D5DAD6') : look.ramp.lut[Number(key.slice(1))];
 }
 
-/** GeoJSON points for rows (source coordinate unchanged; id = position in the list). */
-export function pointCollection(rows) {
+/** GeoJSON points for rows, each where its mark stands; `r` 1 = filled, 0 = hollow; `i` its icon. */
+export function pointCollection(rows, look = COUNT_LOOK) {
   const features = [];
   for (const r of rows) {
     if (!hasPoint(r)) continue;
-    features.push({type: 'Feature', geometry: {type: 'Point', coordinates: [r.longitude, r.latitude]},
-      properties: {k: r.id, s: r.series, z: pinSizeOf(r), r: hasPin(r) ? 1 : 0}});
+    features.push({type: 'Feature', geometry: {type: 'Point', coordinates: markerOf(r)},
+      properties: {k: r.id, s: r.series, z: pinSizeOf(r), r: isPlaced(r) ? 1 : 0, i: iconOf(r, look)}});
   }
   return {type: 'FeatureCollection', features};
 }
+
+/** A mark nearer its building than this (m) needs no line. */
+export const TIE_MIN_M = 1.5;
+/** GeoJSON lines from the marks that stand beside their building to the nearest point of its outline. */
+export const tieCollection = rows => ({type: 'FeatureCollection', features: rows.filter(r => hasPoint(r) && r.link?.rule === 'near' && Array.isArray(r.link.edge) && r.link.distanceM >= TIE_MIN_M)
+  .map(r => ({type: 'Feature', geometry: {type: 'LineString', coordinates: [markerOf(r), r.link.edge]}, properties: {k: r.id}}))});
 
 /** Compact display-only slots for co-located anchors (bounded offset; caller supplies visible anchors). */
 export function separatePins(points, bounds, spacing = 8, {minSpacing = 0.5, maxOffset = 36} = {}) {
@@ -122,7 +133,7 @@ export function detailCandidates(rows, project, bounds, limit = MAX_DETAIL_PINS)
   const out = [];
   for (const r of rows) {
     if (!hasPoint(r)) continue;
-    const p = project([r.longitude, r.latitude]);
+    const p = project(markerOf(r));
     if (!isSourceVisible(p, bounds)) continue;
     out.push({row: r, x: p.x, y: p.y, d: (p.x - cx) ** 2 + (p.y - cy) ** 2});
   }
@@ -133,16 +144,30 @@ export function detailCandidates(rows, project, bounds, limit = MAX_DETAIL_PINS)
 /**
  * Mount the pin layers on a MapLibre map (call after style.load) and the HTML
  * detail overlay on its container. options.onSelect(row) on activation;
- * options.onLayout(stats) after each layout.
+ * options.onLayout(stats) after each layout; options.amountText(row) the words of its price.
  */
-export function installBranchPins(map, container, {onSelect, onLayout, onHover, reservedBottom = () => 90} = {}) {
-  let focusRows = [], contextRows = [], focusById = new Map(), contextById = new Map(), selectedId = '', hoveredId = '', activeId = '', entries = [], frame = 0, detailKeys = [];
+export function installBranchPins(map, container, {onSelect, onLayout, onHover, reservedBottom = () => 90, amountText = () => ''} = {}) {
+  let focusRows = [], contextRows = [], focusById = new Map(), contextById = new Map(), selectedId = '', hoveredId = '', activeId = '', entries = [], frame = 0, detailKeys = [], look = COUNT_LOOK;
   const rowOf = id => focusById.get(id) || contextById.get(id);
+  // One icon per shape, colour and state in use, drawn when a row first needs it (a page of a few dozen listings uses a few).
+  const icons = new Map();
+  function drawIcon(id, {series, fill, hollow}) {
+    const image = cueImage(series, {size: ICON_PX, pixelRatio: 2, fill, stroke: cssVar('--map-marker-stroke', '#182327'), hollow});
+    if (map.hasImage(id)) map.updateImage(id, image); else map.addImage(id, image, {pixelRatio: 2});
+  }
+  function ensureIcons(rows) {
+    for (const r of rows) {
+      const id = iconOf(r, look);
+      if (icons.has(id) && map.hasImage(id)) continue;
+      icons.set(id, {series: r.series, fill: fillOf(r, look), hollow: !isPlaced(r), key: colourKey(r, look)});
+      drawIcon(id, icons.get(id));
+    }
+  }
 
   map.addSource(SOURCES.context, {type: 'geojson', data: {type: 'FeatureCollection', features: []}, maxzoom: GEOJSON_MAXZOOM});
+  map.addSource(SOURCES.tie, {type: 'geojson', data: {type: 'FeatureCollection', features: []}, maxzoom: GEOJSON_MAXZOOM});
   map.addSource(SOURCES.focus, {type: 'geojson', data: {type: 'FeatureCollection', features: []}, maxzoom: GEOJSON_MAXZOOM});
   map.addSource(SOURCES.selected, {type: 'geojson', data: {type: 'FeatureCollection', features: []}, maxzoom: GEOJSON_MAXZOOM});
-  installCueIcons(map);
   // Quiet context: grey (a UI tone, not a data colour) at about half the focus size and never above
   // CONTEXT_MAX_RADIUS px (quiet).
   map.addLayer({id: PIN_LAYERS.context, type: 'circle', source: SOURCES.context,
@@ -150,10 +175,13 @@ export function installBranchPins(map, container, {onSelect, onLayout, onHover, 
     paint: {'circle-radius': pinSizeExpression(0.55, 0, CONTEXT_MAX_RADIUS), ...contextPaint(),
       'circle-stroke-width': ['case', ['>', ['get', 'r'], 0], 0, 1],
       'circle-opacity': ['interpolate', ['linear'], ['zoom'], 8, 0.35, 13, 0.55], 'circle-stroke-opacity': ['interpolate', ['linear'], ['zoom'], 8, 0.45, 13, 0.7]}});
-  // One symbol per row: the series cue icon (fill + shape), never clustered; overlap allowed so no row is hidden.
+  // The line from a mark to the building beside it, under the marks: from the zoom where buildings are told apart.
+  map.addLayer({id: PIN_LAYERS.tie, type: 'line', source: SOURCES.tie, minzoom: 15, layout: {'line-cap': 'butt'},
+    paint: {'line-color': cssVar('--map-selected-stroke', '#176B82'), 'line-width': 2, 'line-dasharray': [2, 1.4]}});
+  // One symbol per row: its own icon (shape, colour, filled or hollow: iconOf), never clustered; overlap allowed so no row is hidden.
   // One size for every listing (icon px = 2 × radius); zoom stays the top-level input (MapLibre rule).
   map.addLayer({id: PIN_LAYERS.focus, type: 'symbol', source: SOURCES.focus,
-    layout: {'icon-image': ['case', ['>', ['get', 'r'], 0], ['concat', 'listing-cue-', ['to-string', ['get', 's']]], ['concat', 'listing-cue-', ['to-string', ['get', 's']], '-hollow']],
+    layout: {'icon-image': ['get', 'i'],
       'icon-size': pinSizeExpression(2 / ICON_PX),
       'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-padding': 0, 'symbol-sort-key': ['-', 0, ['get', 'r']], 'symbol-z-order': 'source'}});
   // The selection ring sits 3.5 px outside the symbol at every size.
@@ -186,7 +214,7 @@ export function installBranchPins(map, container, {onSelect, onLayout, onHover, 
     for (const e of entries) {
       const slot = placement.get(e.row.id);
       if (!slot) { e.button.hidden = true; continue; }
-      const p = map.project([e.row.longitude, e.row.latitude]);
+      const p = map.project(markerOf(e.row));
       const x = p.x + slot.dx, y = p.y + slot.dy, off = !(x > 0 && y > 0 && x < w && y < h);
       e.button.hidden = off;
       if (!off) { e.button.style.left = `${x}px`; e.button.style.top = `${y}px`; }
@@ -233,7 +261,7 @@ export function installBranchPins(map, container, {onSelect, onLayout, onHover, 
       detailKeys = keys;
       map.setFilter(PIN_LAYERS.focus, keys.length ? ['!', ['in', ['get', 'k'], ['literal', keys]]] : null);
     }
-    const projected = entries.map(e => { const p = map.project([e.row.longitude, e.row.latitude]); return {id: e.row.id, x: p.x, y: p.y, entry: e}; });
+    const projected = entries.map(e => { const p = map.project(markerOf(e.row)); return {id: e.row.id, x: p.x, y: p.y, entry: e}; });
     let placed;
     const pitch = zoom >= 16.5 ? 13 : 11;
     try { placed = separatePins(projected, b, pitch, {minSpacing: 0.25, maxOffset: 44}); }
@@ -264,7 +292,7 @@ export function installBranchPins(map, container, {onSelect, onLayout, onHover, 
   function report(htmlPins, b) {
     let inView = 0;
     const view = map.getBounds?.();
-    if (view) for (const r of focusRows) if (r.longitude >= view.getWest() && r.longitude <= view.getEast() && r.latitude >= view.getSouth() && r.latitude <= view.getNorth()) inView++;
+    if (view) for (const r of focusRows) { const [x, y] = markerOf(r); if (x >= view.getWest() && x <= view.getEast() && y >= view.getSouth() && y <= view.getNorth()) inView++; }
     overlay.dataset.visiblePins = String(htmlPins);
     onLayout?.({focusInView: inView, htmlPins, contextRows: contextOnly, zoom: map.getZoom()});
   }
@@ -276,16 +304,16 @@ export function installBranchPins(map, container, {onSelect, onLayout, onHover, 
     button.dataset.storeId = row.id;
     button.dataset.category = String(row.series);
     button.dataset.size = String(pinSizeOf(row));
-    const hollow = !hasPin(row);
-    const text = [row.name || '', row.ask ? `${T(DATASET.priceTh, DATASET.priceEn)} ฿${num(row.ask)}${T(DATASET.pricePerTh, DATASET.pricePerEn)}` : '',
-      hollow ? T('ตำแหน่งยังไม่ยืนยัน', 'position not verified') : ''].filter(Boolean).join(' · ');
+    const hollow = !isPlaced(row);
+    const text = [row.name || '', amountText(row), evidenceText(row), hollow ? (isApproximate(row) ? T('ตำแหน่งโดยประมาณ', 'approximate position') : T('ตำแหน่งยังไม่ยืนยัน', 'position not verified')) : ''].filter(Boolean).join(' · ');
     button.setAttribute('aria-label', text);
     button.title = text;
     button.classList.toggle('is-hollow', hollow);
-    button.dataset.point = hollow ? 'unverified' : 'pin';
+    button.dataset.point = hollow ? (isApproximate(row) ? 'approximate' : 'unverified') : 'pin';
+    button.style.setProperty('--pin-fill', fillOf(row, look));
     dot.className = 'pin-dot';
     dot.setAttribute('aria-hidden', 'true');
-    dot.innerHTML = cueMarkup(row.series);
+    dot.innerHTML = cueMarkup(row.series, {fill: fillOf(row, look)});
     button.append(dot);
     button.classList.toggle('is-selected', row.id === selectedId);
     button.onclick = () => { select(row.id); onSelect?.(row); };
@@ -313,13 +341,16 @@ export function installBranchPins(map, container, {onSelect, onLayout, onHover, 
    * focused pins and the area fills are not queued behind its index build.
    */
   let contextTimer = 0, firstContext = true, sentContext = null, contextOnly = 0;
-  function update(focus, {context = []} = {}) {
+  function update(focus, {context = [], look: nextLook = look} = {}) {
+    look = nextLook;
     focusRows = focus.filter(hasPoint);
+    ensureIcons(focusRows);
     focusById = new Map(focusRows.map(r => [r.id, r]));
     // Only rows with a published point are drawn as context dots (most rows have none).
     if (context !== contextRows) { contextRows = context; contextById = new Map(contextRows.filter(hasPoint).map(r => [r.id, r])); }
     contextOnly = Math.max(0, contextById.size - focusRows.filter(r => contextById.has(r.id)).length);
-    map.getSource(SOURCES.focus)?.setData(pointCollection(focusRows));
+    map.getSource(SOURCES.focus)?.setData(pointCollection(focusRows, look));
+    map.getSource(SOURCES.tie)?.setData(tieCollection(focusRows));
     clearTimeout(contextTimer);
     const sendContext = () => { firstContext = false; sentContext = contextRows; map.getSource(SOURCES.context)?.setData(pointCollection(contextRows)); };
     if (sentContext !== contextRows) {
@@ -350,16 +381,17 @@ export function installBranchPins(map, container, {onSelect, onLayout, onHover, 
     for (const f of hits) {
       const r = f.layer.id === PIN_LAYERS.focus ? focusById.get(f.properties?.k) : contextById.get(f.properties?.k);
       if (!r) continue;
-      const p = map.project([r.longitude, r.latitude]), d = (p.x - point.x) ** 2 + (p.y - point.y) ** 2 + (f.layer.id === PIN_LAYERS.focus ? 0 : 4);
+      const p = map.project(markerOf(r)), d = (p.x - point.x) ** 2 + (p.y - point.y) ** 2 + (f.layer.id === PIN_LAYERS.focus ? 0 : 4);
       if (d < bestD) { bestD = d; best = r; }
     }
     return best;
   }
 
   function retheme() {
-    installCueIcons(map);
+    for (const [id, icon] of icons) drawIcon(id, {...icon, fill: icon.key === '' ? cssVar(`--series-${icon.series}-fill`, '#8AA4AA') : icon.key === 'none' ? cssVar('--data-no-data', '#D5DAD6') : icon.fill});
     if (map.getLayer(PIN_LAYERS.context)) for (const [k, v] of Object.entries(contextPaint())) map.setPaintProperty(PIN_LAYERS.context, k, v);
     if (map.getLayer(PIN_LAYERS.selected)) map.setPaintProperty(PIN_LAYERS.selected, 'circle-stroke-color', cssVar('--map-selected-stroke', '#176B82'));
+    if (map.getLayer(PIN_LAYERS.tie)) map.setPaintProperty(PIN_LAYERS.tie, 'line-color', cssVar('--map-selected-stroke', '#176B82'));
   }
 
   map.on('move', schedule);
@@ -374,7 +406,7 @@ export function installBranchPins(map, container, {onSelect, onLayout, onHover, 
     map.off('move', schedule); map.off('resize', schedule); map.off('movestart', onMoveStart); map.off('moveend', onMoveEnd); resize?.disconnect(); overlay.remove();
     for (const id of Object.values(PIN_LAYERS)) if (map.getLayer(id)) map.removeLayer(id);
     for (const id of Object.values(SOURCES)) if (map.getSource(id)) map.removeSource(id);
-    for (let i = 1; i <= 10; i++) for (const id of [ICON(i), ICON_HOLLOW(i)]) if (map.hasImage(id)) map.removeImage(id);
+    for (const id of icons.keys()) if (map.hasImage(id)) map.removeImage(id);
   }
   return {update, select, layout: schedule, hitTest, retheme, dispose, layerIds: PIN_LAYERS, bounds};
 }

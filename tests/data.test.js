@@ -5,6 +5,9 @@
  *   rights    what a tier carries; the owner's override is recorded and said plainly; no withheld row is in the tree
  *   privacy   a row holds only the keys the method allows, and nothing in it reads as a contact, a person or an address
  *   points    every point lies in its row's province; a point that is not the listing's pin says so
+ *   prices    a price per unit is the amount ÷ the units, never with one unit assumed; an amount without units stays whole
+ *   dates     every row says when it was seen and what that date is; the status group follows from it
+ *   cameras   where a street camera stood and its heading, and nothing else of the image
  *   areas     province and district are codes of the area index; the outlines of every province with a row are here
  */
 import test from 'node:test';
@@ -37,7 +40,9 @@ test('the file names its master without a link, and the read date', () => {
 
 test('the counts add up: the register, what is not shown, the duplicates and the two numbers of the headline', () => {
   assert.equal(k.masterRows, meta.master.rows);
-  assert.equal(k.masterRows, k.rows + k.withheld, 'rows of the register = rows in the file + rows of sources that allow no outside use');
+  assert.equal(k.masterRows, k.rows + k.withheld + k.removed + (meta.interim?.rowsWithoutRecordedRight || 0), 'rows of the register = rows in the file + rows of sources that allow no outside use + rows whose page is gone (+ in a test build, rows whose right is not recorded)');
+  assert.ok(Number.isInteger(k.removed) && k.removedPassing <= k.removed);
+  assert.ok(rows.every(r => r.status !== 'removed'), 'a listing whose page is gone is not in the file: only their number is');
   assert.equal(k.rows, rows.length);
   assert.equal(k.rows, k.listings + k.duplicates, 'rows in the file = listings counted + duplicates shown under them');
   assert.equal(k.listings, counted.length);
@@ -90,8 +95,8 @@ test('a duplicate is shown under the row it repeats and is in no total', () => {
   assert.equal(data.sources.reduce((n, s) => n + s.listed + s.review, 0), k.listings);
 });
 
-const FACT_KEYS = ['kind', 'floors', 'units', 'frontage', 'depth', 'ground', 'space', 'land', 'road', 'corner', 'onRoad', 'rent', 'price', 'listed', 'updated', 'lat', 'lon', 'pointKind', 'pointFrom'];
-const POINTER_KEYS = ['id', 'cohort', 'review', 'dupOf', 'dup', 'tier', 'right', 'province', 'district', 'admin', 'status', 'via', 'checked', 'offer', 'siteKind', 'site', 'url', 'sv'];
+const FACT_KEYS = ['kind', 'floors', 'units', 'frontage', 'depth', 'ground', 'space', 'land', 'road', 'corner', 'onRoad', 'rent', 'price', 'priceUnits', 'unitsBasis', 'unitAsk', 'listed', 'updated', 'lat', 'lon', 'pointKind', 'pointFrom', 'cam', 'hd', 'signNotFound'];
+const POINTER_KEYS = ['id', 'cohort', 'review', 'dupOf', 'dup', 'tier', 'right', 'province', 'district', 'admin', 'status', 'group', 'via', 'checked', 'date', 'dateBasis', 'offer', 'siteKind', 'site', 'url', 'sv'];
 
 test('rights: a row carries what its tier allows; the override is recorded and said plainly; no withheld row is in the tree', () => {
   const rights = meta.rights;
@@ -216,7 +221,10 @@ const distanceTo = (p, g) => {
 test('points: every point lies in its row’s province (2 km at a border); a point that is not the listing’s pin says so', () => {
   const provinces = new Map(readJSON('data/provinces.geojson').features.map(f => [String(f.id), f.geometry]));
   const pinWords = new Set(Object.values(meta.point.pin)), unverifiedWords = new Set(meta.point.unverified);
-  assert.deepEqual([...unverifiedWords].sort(), ['camera', 'road']);
+  assert.deepEqual([...unverifiedWords].sort(), ['camera', 'coarse', 'landmark', 'named_road', 'road']);
+  assert.deepEqual(meta.point.noBuilding, ['road', 'named_road', 'landmark', 'coarse'], 'an approximate position is tied to no building');
+  assert.equal(meta.point.coarseDecimals, 3);
+  assert.match(meta.point.th, /ตำแหน่งโดยประมาณ/); assert.match(meta.point.en, /approximate position/);
   let pins = 0, unverified = 0;
   for (const r of rows) {
     const has = r.lat !== undefined || r.lon !== undefined;
@@ -254,14 +262,94 @@ test('areas: codes of the area index; a district belongs to its row’s province
   assert.ok(!existsSync(join(ROOT, 'data/trend')), 'the listings have no series of their own: no file is invented');
 });
 
+const measure = meta.measure;
+const halfUp = x => Math.floor(x + 0.5);
+
 test('measures: an asking amount is a positive number of baht on a facts row; the unit and the rule are stated', () => {
-  const measure = meta.measure;
   assert.equal(measure, config.offer === 'rent' ? 'rent' : 'price');
   for (const r of rows) for (const key of ['rent', 'price']) if (r[key] !== undefined) assert.ok(Number.isInteger(r[key]) && r[key] > 0 && r.tier === 'facts', `${r.id}.${key}`);
   assert.equal(k.priced, counted.filter(r => r[measure] !== undefined).length);
-  assert.equal(meta.priceMinN, 5);
+  assert.equal(meta.priceMinN, undefined, 'no minimum number of prices hides an area');
+  assert.equal(meta.priceFewN, 5, 'below this many an area shows its median with a dashed outline');
   assert.match(meta.unit.row, /never a building, a unit, a vacancy or a transaction/);
   assert.match(meta.unit.price, /not a (contract rent|sale price)/);
   assert.match(meta.countRule.th, /เกณฑ์นับของชีตวิจัย/);
   assert.match(meta.countRule.en, /count rule/);
+});
+
+test('price per unit: the amount ÷ the units it is asked for, with how the units are known; one unit is never assumed', () => {
+  const bases = Object.keys(k.unitsBasis);
+  assert.deepEqual(bases, ['stated', 'photo_count', 'frontage_4m']);
+  for (const r of rows) {
+    const has = r.unitAsk !== undefined;
+    assert.equal(r.priceUnits !== undefined, has, `${r.id}: units of the price and price per unit come together`);
+    assert.equal(r.unitsBasis !== undefined, has, `${r.id}: a price per unit says how its units are known`);
+    if (!has) continue;
+    assert.ok(Number.isInteger(r[measure]) && Number.isInteger(r.priceUnits) && r.priceUnits >= 1, r.id);
+    assert.equal(r.unitAsk, halfUp(r[measure] / r.priceUnits), `${r.id}: ${r[measure]} ÷ ${r.priceUnits}`);
+    assert.ok(bases.includes(r.unitsBasis), r.id);
+    if (r.unitsBasis === 'frontage_4m') {
+      assert.ok(r.frontage > 0, `${r.id}: units from a frontage need the frontage`);
+      assert.equal(r.priceUnits, Math.max(1, halfUp(r.frontage / meta.unitPrice.frontageM)), `${r.id}: ${r.frontage} m ÷ ${meta.unitPrice.frontageM} m`);
+    }
+  }
+  // an amount for unknown units stays whole and is counted apart
+  const perUnit = counted.filter(r => r.unitAsk !== undefined), whole = counted.filter(r => r[measure] !== undefined && r.unitAsk === undefined);
+  assert.equal(k.unitPriced, perUnit.length);
+  assert.equal(k.amountOnly, whole.length);
+  assert.equal(k.unitPriced + k.amountOnly, k.priced);
+  for (const b of bases) assert.equal(k.unitsBasis[b], perUnit.filter(r => r.unitsBasis === b).length, b);
+  assert.deepEqual([...report.checks.amountWithoutUnits].filter(id => !byId.get(id).dupOf).sort(), whole.map(r => r.id).sort(), 'the build report names them');
+  assert.equal(k.pricedProvinces, new Set(perUnit.map(r => r.province)).size);
+  assert.equal(k.pricedDistricts, new Set(perUnit.filter(r => r.district).map(r => r.district)).size);
+  assert.match(meta.unitPrice.th, /÷ จำนวนคูหา/);
+  assert.match(meta.unitPrice.en, /÷ the number of units/);
+  // the sheet's own columns were read where the export has them
+  for (const c of meta.unitPrice.fromSheet) assert.ok(config.optionalColumns.includes(c), c);
+});
+
+test('dates: every row says when it was seen and what that date is; the status group follows from the date and the sheet', () => {
+  const since = meta.evidence.since;
+  assert.match(since, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(Number(meta.asOf.slice(0, 4)) - Number(since.slice(0, 4)), meta.evidence.months / 12, 'twelve months before the day the sheet was read');
+  assert.equal(since.slice(5), meta.asOf.slice(5));
+  for (const r of rows) {
+    assert.ok(config.dateBases.includes(r.dateBasis), `${r.id}: basis ${r.dateBasis}`);
+    assert.match(r.date, r.dateBasis === 'sv_image' ? /^\d{4}-\d{2}(-\d{2})?$/ : /^\d{4}-\d{2}-\d{2}$/, r.id);
+    assert.ok(r.date <= meta.asOf, `${r.id}: no evidence is dated after the sheet was read`);
+    if (r.dateBasis === 'sv_image') assert.equal(r.via, 'street_view_sign', `${r.id}: only a sign in street imagery takes the month of its image`);
+    if (r.dateBasis === 'page_live') assert.notEqual(r.via, 'street_view_sign', `${r.id}: only a page can still be open`);
+    const dated = ['listed', 'updated', 'sv_image'].includes(r.dateBasis);
+    const old = r.status === 'older' || (dated && r.date < since.slice(0, r.date.length));
+    assert.equal(r.group, old ? 'older' : dated ? 'fresh' : 'live', `${r.id}: ${r.dateBasis} ${r.date}, sheet: ${r.status}`);
+  }
+  for (const [id, n] of Object.entries(k.groups)) assert.equal(n, counted.filter(r => r.group === id).length, id);
+  for (const [id, n] of Object.entries(k.dateBasis)) assert.equal(n, counted.filter(r => r.dateBasis === id).length, id);
+  assert.deepEqual(data.groups.map(g => g.id), ['fresh', 'live', 'older']);
+});
+
+test('cameras: where a street camera stood and the way it was turned, in the row’s province, and nothing else of the image', () => {
+  const provinces = new Map(readJSON('data/provinces.geojson').features.map(f => [String(f.id), f.geometry]));
+  const withCamera = rows.filter(r => r.cam !== undefined);
+  assert.equal(k.cameras, withCamera.length);
+  for (const r of rows) {
+    assert.equal(r.cam !== undefined, r.hd !== undefined, `${r.id}: a camera and its heading come together`);
+    if (r.signNotFound !== undefined) assert.equal(r.signNotFound, true, r.id);
+    for (const key of ['pano', 'pano_id', 'pitch', 'fov', 'sv_url']) assert.equal(r[key], undefined, `${r.id}: ${key}`);
+  }
+  for (const r of withCamera) {
+    assert.equal(r.tier, 'facts', r.id);
+    assert.ok(r.cam.length === 2 && r.cam.every(Number.isFinite), r.id);
+    assert.ok(r.hd >= 0 && r.hd < 360, `${r.id}: heading ${r.hd}`);
+    assert.ok(distanceTo(r.cam, provinces.get(r.province)) <= 0.02, `${r.id}: the camera stands outside ${r.province}`);
+  }
+  assert.equal(report.views.camerasUsed, k.cameras);
+});
+
+test('a test build of an unfinished sheet says what it left out; a price without an amount is never shown', () => {
+  const held = report.checks.unitPriceWithoutAmount || [];
+  if (!meta.interim) { assert.deepEqual(held, [], 'outside a test build the sheet has an amount for every price per unit'); return; }
+  assert.equal(meta.interim.unitPricesWithoutAmount, held.length);
+  for (const id of held) { assert.equal(byId.get(id)[measure], undefined, id); assert.equal(byId.get(id).unitAsk, undefined, id); }
+
 });

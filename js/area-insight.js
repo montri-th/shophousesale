@@ -1,10 +1,17 @@
 /**
- * First Aha: where the listings of the selection are — the leading อำเภอ/เขต of the leading province — as a share of
- * the WHOLE selection, numerator and denominator stated; on the price measure, where the asking amounts are highest.
+ * First Aha: on the price measure (the default), what the listings of the selection ask per unit — the median, the values
+ * the middle half lies between, from how many listings in how many provinces; on the count measure, where the listings are.
  *
  * The register is small and was collected town by town, so the finding is written to read true with few rows:
  *
- * count (default): listings per district (LDS `count`). The leading province is the one province that holds the most
+ * price (default): the asking price per unit (LDS `price`). The finding is of the WHOLE selection (`stats`), never of one
+ * leading place: median · from q1 to q3 (each a price of the selection; at least half of them lie there) · n · provinces.
+ * Rows that ask an amount for unknown units are said beside it (`stats.amountOnly`) and are in no median. When at least two
+ * areas hold COMPARE_MIN_N prices each — provinces when the selection covers several, else districts — the finding names the
+ * lowest and the highest median of them (`extremes`), each with its n and range. The map keeps the frame it has: there is no
+ * focus on this measure, so every area stays comparable.
+ *
+ * count: listings per district (LDS `count`). The leading province is the one province that holds the most
  * listings placed at district level. One 3D frame shows up to three of its districts with the most of them (a province
  * with N ≤ 3 such districts shows its top N − 1, one district when it has one), and the Aha gives their share of every
  * listing of the selection (`value` of `total`), never of the province alone — nine of nine in one district would read
@@ -12,19 +19,15 @@
  * When no single province leads (two or more hold the same, highest number) there is no focus: the Aha says how the
  * listings are spread (`provinceSpread`) and the map shows the country.
  *
- * price: the median of the asking amounts (LDS `price`) per district with at least PRICE_MIN_N of them. The leading
- * province is the one that holds the most asking amounts; the Aha shows up to three of its districts with the highest
- * median, each with its n, beside the province's own median and the selection's (each only from PRICE_MIN_N amounts).
- *
- * Ties: the focus never cuts through a tie. When the district after the last one shown has the same value, the tied
+ * Ties (count): the focus never cuts through a tie. When the district after the last one shown has the same value, the tied
  * districts join the focus while it stays within limit + 1 districts and leaves at least one district of the province
  * out; otherwise only the districts strictly above that value are shown (possibly one, possibly none). With none —
  * every district of the province holds the same value — the Aha says the listings are spread (`spread`).
  *
  * Snapshot values in the handoff JSON are regression fixtures, never UI constants.
  */
-import {summarizeAreas, byMetric} from './areas.js';
-import {valueOf, priceStats, measuredPrice, PRICE_MIN_N} from './model.js';
+import {summarizeAreas, byMetric, groupBy} from './areas.js';
+import {valueOf, priceStats, unitPriceOf, provinceByCode, COMPARE_MIN_N, DEFAULT_METRIC} from './model.js';
 
 /** Top districts of the leading province without cutting through a tie (see the header). */
 function focusOf(homeRanked, limit) {
@@ -61,32 +64,35 @@ function restOf(selected, ids) {
     provinces: new Set(rows.map(r => r.province).filter(Boolean)).size, unplaced: rows.filter(r => !r.area).length};
 }
 
-function priceInsight(selected, index, {limit}) {
-  const summaries = summarizeAreas(selected, index).map(a => ({...a, value: valueOf(a, 'price')}));
-  const ranked = summaries.filter(a => a.value != null).sort(byMetric('price'));
-  const quotesBy = new Map();
-  for (const r of selected) if (r.province && measuredPrice(r) != null) quotesBy.set(r.province, (quotesBy.get(r.province) || 0) + 1);
-  const {home} = leaderOf(quotesBy);
-  const homeRanked = ranked.filter(a => a.province === home);
-  const areas = focusOf(homeRanked, limit);
-  const spread = !areas.length && homeRanked.length > 1 ? {areas: homeRanked.length, value: homeRanked[0].value} : null;
-  const ids = new Set(areas.map(a => a.id));
-  const homeRows = home ? selected.filter(r => r.province === home) : [];
-  const focusRows = homeRows.filter(r => ids.has(r.area));
-  const homeStats = priceStats(homeRows);
+/** The lowest and the highest median among areas with COMPARE_MIN_N prices each, or null (fewer than two, or all equal). */
+function extremesOf(areas) {
+  const able = areas.filter(a => a.priceN >= COMPARE_MIN_N).sort((a, b) => a.priceMedian - b.priceMedian || (a.id < b.id ? -1 : 1));
+  if (able.length < 2 || able[0].priceMedian === able.at(-1).priceMedian) return null;
+  const tied = a => able.filter(x => x.priceMedian === a.priceMedian).length > 1;
+  return {low: able[0], high: able.at(-1), lowTied: tied(able[0]), highTied: tied(able.at(-1)), of: able.length, minN: COMPARE_MIN_N};
+}
+
+function priceInsight(selected, index) {
+  const priced = selected.filter(r => unitPriceOf(r) != null);
+  const provinces = [...groupBy(selected.filter(r => r.province), r => r.province)].map(([code, rows]) => {
+    const p = priceStats(rows), meta = provinceByCode(code);
+    return {id: code, province: code, name: meta?.th || code, nameEn: meta?.en || '', count: rows.length, priceN: p.n, priceMedian: p.median, priceMin: p.min, priceMax: p.max};
+  });
+  const districts = summarizeAreas(selected, index);
+  const level = provinces.length > 1 ? 'province' : 'district', compared = level === 'province' ? provinces : districts;
   return {
-    mode: 'price', metric: 'price', areas, areaIds: areas.map(a => a.id), home, spread, provinceSpread: null, homeAreaIds: homeRanked.map(a => a.id),
-    value: areas[0]?.value ?? null, count: focusRows.length, focusPrice: priceStats(focusRows),
-    homeRows: homeRows.length, homeStats, homeValue: homeStats.median, national: priceStats(selected), minN: PRICE_MIN_N,
-    measuredAreas: ranked.length, quotedAreas: summaries.filter(a => a.priceN > 0).length,
-    total: selected.length, totalRows: selected.length, placedRows: selected.filter(r => r.area).length, areaCount: summaries.length,
-    outside: outsideOf(ranked, home), rest: restOf(selected, ids),
+    mode: 'price', metric: 'price', level, stats: priceStats(selected), extremes: extremesOf(compared),
+    pricedProvinces: new Set(priced.map(r => r.province).filter(Boolean)).size, pricedDistricts: new Set(priced.map(r => r.area).filter(Boolean)).size,
+    unpriced: compared.filter(a => a.count && !a.priceN).length,
+    total: selected.length, totalRows: selected.length, placedRows: selected.filter(r => r.area).length,
+    // No focus on this measure: the shape the count finding has, empty (js/app.js reads areaIds for the map's focus).
+    areas: [], areaIds: [], home: '', homeAreaIds: [], spread: null, provinceSpread: null, outside: null, value: null, count: selected.length,
   };
 }
 
-export function summarizeAreaInsight(rows = [], index, {limit = 3, metric = 'count'} = {}) {
+export function summarizeAreaInsight(rows = [], index, {limit = 3, metric = DEFAULT_METRIC} = {}) {
   const selected = Array.isArray(rows) ? rows : [];
-  if (metric === 'price') return priceInsight(selected, index, {limit});
+  if (metric === 'price') return priceInsight(selected, index);
   const summaries = summarizeAreas(selected, index).map(a => ({...a, value: valueOf(a, 'count')}));
   const ranked = summaries.filter(a => a.value > 0).sort(byMetric('count'));
   const placedBy = new Map(), rowsBy = new Map();
