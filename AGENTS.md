@@ -10,6 +10,8 @@ Release 0.2.1 (2026-12-25): citymeter-shell 0.8.0: `installPlaceBuildings` and `
 
 Release 0.2.2 (2026-12-25): citymeter-shell 0.8.1: the dataset picker also lists Resident, in Living.
 
+Release 0.2.3 (2026-12-25): citymeter-shell 0.8.2: the dataset picker also lists Road Accessibility, in Living.
+
 This repository is the “listings by district” kind of the CityMETER demo family: the code of CityMETER · Office (montri-th/office @ 610f14a) carried to shophouse listings with the demo hub's recipe (montri-th/CityMETER `docs/new-demo/STARTER.md`): the same layout, camera, panels, map code and family rules. Read the AGENTS.md of Office for the history behind each rule. What belongs to this dataset is in `js/dataset.js`, `scripts/dataset.json`, `data/` and the documents; everything else in `js/` is the kind's code and stays the same in the two demos of the kind (this one and CityMETER · Shophouse for Rent (montri-th/shophouserent)).
 
 ## Family rules
@@ -65,3 +67,4 @@ This repository is the “listings by district” kind of the CityMETER demo fam
 - Since release 0.1.1 (citymeter-shell 0.7.8, 2026-12-25, at the owner's request) the dataset picker of every demo lists this one and the six others that joined with it — Land: Condominium, Shophouse for Rent, Shophouse for Sale; Location: Market and Food Court; Living: Arts and Edutainment, Park, Temple — and the shell carries `js/shell/venue-campus.js` (a mall's whole campus in 3D). This page draws no mall campus: only the shell files change.
 - Since release 0.2.1 (citymeter-shell 0.8.0, 2026-12-25): `installPlaceBuildings` and `buildingWords` in `js/shell/venue-campus.js` (a pin and its 3D building), `js/shell/subareas.js` and `subareas.css` (province → district → subdistrict); this page does not use them yet.
 - Since release 0.2.2 (citymeter-shell 0.8.1, 2026-12-25, at the owner's request) the dataset picker also lists Resident, in Living.
+- Since release 0.2.3 (citymeter-shell 0.8.2, 2026-12-25, at the owner's request) the dataset picker also lists Road Accessibility, in Living.
