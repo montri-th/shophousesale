@@ -87,8 +87,12 @@ import {createCodec, createNavigator} from './shell/url.js';
 import {LANG} from './shell/i18n.js';
 import {trendAt, contextFile, contextDoc, validTrend, trendBlocks, trendSource, trendLabel} from './trend-view.js';
 import {pageTitle} from './shell/title.js';
+import {createMarket} from './shell/market.js';
+import {pageFreshness} from './shell/fresh-line.js';
 import {DATASET} from './dataset.js';
 import {T, EN, plural, dec, shortBaht} from './words.js';
+
+const freshness = pageFreshness();        // which source waits for its next round (data/freshness.json)
 
 const $ = id => document.getElementById(id);
 const FIELDS = ['search', 'cohort', 'group', 'size', 'province'];
@@ -483,6 +487,14 @@ function explicitInsight() {
   return {...state.insight, areas, areaIds: areas.map(a => a.id), count: state.rows.length, value: areas.reduce((s, a) => s + (a.value || 0), 0)};
 }
 
+// Reading the market (shared shell, js/shell/market.js): the area on screen, or the whole country without one, or the listing that is open.
+const market = createMarket({fetchJSON, dataset: 'shophousesale'});
+function marketView() {
+  const {mode, id} = state.panel, r = mode === 'listing' ? rowById(id) : mode === 'building' ? currentBuilding()?.rows.find(hasPoint) : null, a = mode === 'area' && areaById(id);
+  if (r) return hasPoint(r) ? {lon: r.longitude, lat: r.latitude, province: r.province, district: r.area || ''} : {code: r.area ? `${r.province}/D/${r.area}` : r.province};
+  return a ? {code: `${a.province}/D/${a.id}`} : mode === 'overview' ? {code: values().province || 'TH'} : null;
+}
+
 function renderPanel(summary = summarize(state.rows)) {
   const view = $('panel-view');
   const {mode, id} = state.panel;
@@ -507,6 +519,7 @@ function renderPanel(summary = summarize(state.rows)) {
     $('map-aha').hidden = true;
   }
   view.innerHTML = html;
+  market.mount(view, marketView(), {fold: '.trend-section'});
   view.dataset.mode = mode;
   $('panel').dataset.mode = mode;
   const key = `${mode}:${id}:${$('province').value}:${$('cohort').value}`;

@@ -1,4 +1,4 @@
-# CityMETER Shophouse for Sale 0.2.5 — verification
+# CityMETER Shophouse for Sale 0.2.6 — verification
 
 **Release 0.2.5 (2026-12-25, cache tag `20261225-r8`):** no link to GitHub on the page or in the documents it opens. No data file changes; this demo's own tests pass. The record of release 0.2.4 follows.
 

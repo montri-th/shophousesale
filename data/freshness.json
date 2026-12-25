@@ -1,0 +1,10 @@
+{
+ "schema": "citymeter-freshness/1",
+ "demo": "shophousesale",
+ "builtOn": "2026-12-25",
+ "sources": [
+  {"id": "listings", "th": "ประกาศอาคารพาณิชย์เสนอขาย · ทะเบียนวิจัย CityMETER", "en": "Shophouses for sale, public listings · CityMETER research register", "cycle": "round", "newest": "2026-12-25", "readOn": "2026-12-25", "lateAfterDays": 365, "lane": "B", "uses": ["count", "map", "answer", "ranking"], "from": {"newest": "data/listings.json#meta.asOf", "readOn": "data/listings.json#meta.master.exportedOn", "cycle": "DATA_METHOD.md: “ชีตวิจัย”"}},
+  {"id": "civil-register", "th": "คนในทะเบียนราษฎรรายเดือน · กรมการปกครอง", "en": "Registered population by month · Department of Provincial Administration", "cycle": "monthly", "newest": null, "readOn": null, "lateAfterDays": 75, "lane": "A", "uses": ["population"], "of": {"demo": "administrativearea", "source": "civil-register"}}
+ ],
+ "noFigures": {"data/area-index.json": "outlines and names of areas and lines", "data/provinces.geojson": "outlines and names of areas and lines"}
+}
