@@ -55,6 +55,7 @@ This repository is the “listings by district” kind of the CityMETER demo fam
 ## Shared shell
 
 - `js/shell/` is citymeter-shell 0.10.0 (`js/shell/manifest.json`), the same bytes as in every other demo. Never edit it in one repository: change it in every repository that carries it and rebuild the manifest from the bytes (`tests/shell.test.js`, the same file everywhere, checks each hash). `navigation.css`, `trend.css` and the control font are shared bytes too.
+- Since release 0.2.7 (2026-12-26): citymeter-shell 0.10.1: the dataset picker lists Non-bank, in Location. No data file changes.
 - Every optional file has an entry in `PARTIAL` (`js/app.js`) and its failure calls `partial(key)`.
 - On the CityMETER Pages site the modules are also served from a versioned path with a one-year cache: never give a module an address relative to the page; keep data fetches relative (`data/…`, `../administrativearea/data/trend/…`). That site sends a Content-Security-Policy: a new outside host must be added there first.
 
