@@ -1,4 +1,6 @@
-# CityMETER Shophouse for Sale 0.2.6 — verification
+# CityMETER Shophouse for Sale 0.2.7 — verification
+
+**Release 0.2.7 (2026-12-26, cache tag `20261226-r1`):** citymeter-shell 0.10.1: the dataset picker lists Non-bank, in Location. No data file changes. This demo's own tests pass.
 
 **Release 0.2.5 (2026-12-25, cache tag `20261225-r8`):** no link to GitHub on the page or in the documents it opens. No data file changes; this demo's own tests pass. The record of release 0.2.4 follows.
 
