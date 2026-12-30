@@ -193,12 +193,12 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .metric-plain { padding-left: 0; }
 /* Province drill-down list (country level) */
 .province-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.province-row { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.province-row { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: inherit; text-align: left; font: inherit; white-space: normal; cursor: pointer; }
 .province-row:hover { background: var(--surface-alt); border-color: var(--border-default); }
 .province-row:focus-visible { outline: 2px solid var(--interaction-focus-ring); outline-offset: 1px; }
 .province-swatch { display: block; width: 12px; height: 12px; border: 1px solid var(--border-default); border-radius: 2px; }
 .province-name { font-weight: 600; }
-.province-count { display: flex; flex-direction: column; align-items: flex-end; font-size: 15px; line-height: 1.1; }
+.province-count { display: flex; flex-direction: column; align-items: flex-end; font-size: 15px; line-height: 1.1; white-space: nowrap; }
 .province-count small { font: 400 12px/1.2 var(--font-body); color: var(--text-secondary); }
 
 /* Sections */
@@ -899,7 +899,7 @@ td.num, th.num { text-align: right; }
 .listing-credit { display: grid; gap: 3px; margin-top: 8px; padding: 12px 14px; border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); }
 .listing-credit .eyebrow { margin: 0; }
 .credit-name { font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--text-primary); overflow-wrap: anywhere; }
-.listing-credit .btn { justify-self: start; min-height: 40px; margin-top: 6px; padding: 8px 14px; font-size: 13px; text-decoration: none; white-space: normal; }
+.listing-credit .btn { justify-self: start; min-height: 40px; margin-top: 6px; padding: 8px 16px; border: 1px solid var(--text-primary); border-radius: 999px; font-size: 13px; text-align: center; text-decoration: none; white-space: normal; }
 .site-link { color: inherit; text-decoration: underline; text-decoration-color: var(--border-strong, currentColor); text-underline-offset: 3px; overflow-wrap: anywhere; }
 .site-link:hover { text-decoration-color: currentColor; }
 .refer-line { margin-top: 8px; }
