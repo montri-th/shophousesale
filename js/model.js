@@ -7,7 +7,7 @@
  * buildings, units, vacancies or transactions. Nothing here merges, moves or mutates a row.
  *
  * What a view shows (DATA_METHOD.md §2, at the owner's request): EVERY listing of the file — the default of every view.
- * Each row carries its status as the sheet states it: `listed` — it passes the sheet's count rule (the sheet marks it
+ * Each row says how far it was checked: `listed` (“ตรวจแล้ว”) — it passes the sheet's count rule (the sheet marks it
  * verified) — or `review` — it waits for a check, with the reason the build read from the sheet's own columns
  * (older · street_sign · needs_check). The reader filters by that status; the two are never mixed up in a label.
  * A `duplicate` (row.dupOf) is a second listing of a building another row of the file already stands for: it is shown
@@ -209,7 +209,7 @@ const pos = v => (Number.isFinite(v) && v > 0 ? v : null);
 export const roadLabel = road => (!road ? '' : /^\d+$/.test(road) ? `ทล.${road}` : /^ทล\./.test(road) ? road : `ถ.${road}`);
 /** Floors as text: "3 ชั้น", "3.5 ชั้น" / "3 floors". */
 export const floorsText = floors => (floors ? T(`${dec(floors)} ชั้น`, `${dec(floors)} ${plural(floors, 'floor', 'floors')}`) : '');
-export const unitsText = units => (units ? T(`${num(units)} คูหา`, `${num(units)} ${plural(units, 'unit', 'units')}`) : '');
+export const unitsText = units => (units ? T(`${dec(units)} คูหา`, `${dec(units)} ${plural(units, 'unit', 'units')}`) : '');
 
 /**
  * The words a row is listed under. A facts row is described by what the sheet records (type, floors, units, road); a
@@ -320,7 +320,7 @@ export function withDuplicates(rows, dups) {
 
 /** The status of a row as the sheet states it: {id, passes, label, short} in the page's language. */
 export function checkStatus(r, reasons = []) {
-  if (r.cohort === 'listed') return {id: 'listed', passes: true, label: T('ผ่านเกณฑ์นับของชีต', 'Passes the sheet’s count rule'), short: T('ผ่านเกณฑ์นับ', 'Passes the count rule')};
+  if (r.cohort === 'listed') return {id: 'listed', passes: true, label: T('ตรวจแล้ว', 'Checked'), short: T('ตรวจแล้ว', 'Checked')};
   const x = reasons.find(q => q.id === r.review);
   return {id: `review:${r.review}`, passes: false, label: x?.label || T('รอตรวจ', 'Waiting for a check'),
     short: r.review === 'duplicate' ? (x?.short || T('ประกาศซ้ำ', 'Duplicate')) : T(`รอตรวจ · ${x?.short || ''}`, `Waiting · ${x?.short || ''}`)};

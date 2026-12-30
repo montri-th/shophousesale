@@ -38,6 +38,11 @@ test('the file names its master without a link, and the read date', () => {
   assert.deepEqual(report.counts, k, 'the build report and the data state the same counts');
 });
 
+test('the page’s freshness line reads the day this data was read', () => {
+  const own = readJSON('data/freshness.json').sources.find(s => s.id === 'listings');
+  assert.deepEqual([own.newest, own.readOn], [meta.asOf, meta.master.exportedOn]);
+});
+
 test('the counts add up: the register, what is not shown, the duplicates and the two numbers of the headline', () => {
   assert.equal(k.masterRows, meta.master.rows);
   assert.equal(k.masterRows, k.rows + k.withheld + k.removed + (meta.interim?.rowsWithoutRecordedRight || 0), 'rows of the register = rows in the file + rows of sources that allow no outside use + rows whose page is gone (+ in a test build, rows whose right is not recorded)');
@@ -61,8 +66,8 @@ test('the counts add up: the register, what is not shown, the duplicates and the
 
 test('show-all: every row of the file has a province, a status the sheet states, and a place in the default view', () => {
   assert.equal(meta.show.rule, 'every_listing');
-  assert.match(meta.show.th, /ตามที่เจ้าของขอ/);
-  assert.match(meta.show.en, /owner’s request/);
+  assert.match(meta.show.th, /ทุกประกาศที่เก็บได้จากเว็บที่ไม่พบข้อห้าม/);
+  assert.match(meta.show.en, /every listing collected from sites whose terms hold no ban/);
   const reasons = new Set(config.reviewReasons);
   for (const r of rows) {
     assert.ok(r.id.startsWith(config.idPrefix), r.id);
@@ -104,20 +109,20 @@ test('rights: a row carries what its tier allows; the override is recorded and s
   assert.deepEqual(rights.withheld, ['no'], 'a source that allows no outside use stays withheld whatever the build was asked');
   assert.equal(rights.override, JSON.stringify(rights.facts) !== JSON.stringify(rights.gate.facts));
   if (rights.override) {
-    assert.match(rights.th, /ตามที่เจ้าของขอ/);
-    assert.match(rights.th, /ยังไม่ได้ตรวจ/, 'the sheet still records these sources as not checked');
-    assert.match(rights.th, /ไม่ใช่เพราะแหล่งอนุญาต/);
-    assert.match(rights.en, /at the owner’s request, not because a source has given permission/);
-    assert.match(rights.en, /not checked yet/);
+    assert.match(rights.th, /เปิดอ่านเงื่อนไขแล้วไม่พบข้อห้าม/, 'why a site is used');
+    assert.match(rights.th, /ทุกประกาศบอกชื่อเว็บ/);
+    assert.match(rights.th, /ขออนุญาตก่อนหรือห้ามรวบรวมข้อมูล หน้านี้ไม่ใช้ประกาศของเขาเลย/);
+    assert.match(rights.en, /hold no ban on using listing data/);
+    assert.match(rights.readOn, /^\d{4}-\d{2}-\d{2}$/, 'the day the terms were read');
   }
   // the words follow what the sheet records today for the sources of the rows shown
   const granted = rows.filter(r => rights.gate.facts.includes(r.right)).length;
   assert.equal(rights.wording, !rights.override ? 'gate' : granted ? 'overrideSome' : 'override');
   if (rights.wording === 'override') {
-    assert.match(rights.th, /ยังไม่มีแหล่งใดที่ชีตบันทึกว่าเผยแพร่ได้/);
-    assert.match(rights.en, /it records no source as publishable/);
+    assert.match(rights.th, /ยังไม่มีเว็บใดให้อนุญาตเป็นลายลักษณ์อักษร/, 'reading the terms is never said as a permission');
+    assert.match(rights.en, /no site has given written permission/);
   } else {
-    assert.doesNotMatch(rights.th, /ยังไม่มีแหล่งใด/, 'never say “no source is recorded publishable” when one is, or when the gate stands');
+    assert.doesNotMatch(rights.th, /ยังไม่มีเว็บใดให้อนุญาต/, 'never say “no site has given permission” when one has, or when the gate stands');
   }
   assert.deepEqual(k.byRight, Object.fromEntries([...new Set(rows.map(r => r.right))].sort().map(s => [s, rows.filter(r => r.right === s).length])));
   for (const x of [rights.th, rights.en, ...meta.limits]) { assert.equal(typeof x, 'string'); assert.doesNotMatch(x, /[{}]/, 'no unfilled placeholder'); }
@@ -166,12 +171,26 @@ test('privacy: nothing in a row reads as a telephone number, an e-mail, a social
   assert.ok(PHONE.test(['08', '1-234', '-5678'].join('')) && EMAIL.test(['a', 'b.co'].join('@')) && SOCIAL.test('line.me/x') && PERSON.test('คุณ' + 'กขค') && HOUSE.test('12/34'));
 });
 
-test('links: only https pages of the listing portals the config names; never street imagery, a workspace file or an advertiser’s own site', () => {
-  const portals = new Set(config.portals);
+test('credit: every listing seen on a site names it and leads back to it; a site that asks for permission first gave nothing but its address', () => {
+  const site = new Map(config.sites.map(s => [s.name, s])), portals = data.sources.filter(s => s.kind === 'portal');
+  for (const s of portals) {
+    assert.equal(s.url, site.get(s.name)?.url, `${s.name}: the front page the config gives`);
+    assert.match(s.read, /^\d{4}-\d{2}-\d{2}$/, `${s.name}: the day its terms were read`);
+  }
+  for (const r of rows) assert.ok(r.siteKind === 'street' ? r.via === 'street_view_sign' : portals[r.site] && (r.url || portals[r.site].url), `${r.id}: no listing stands without its source`);
+  // the sites the page only sends its readers to: none of their listings, by name or by address
+  const host = u => new URL(u).hostname.replace(/^www\./, ''), refer = meta.refer.map(x => host(x.url));
+  for (const x of meta.refer) { assert.ok(!site.has(x.name), x.name); assert.ok(config.refer.some(c => c.url === x.url)); assert.equal(new URL(x.url).pathname, '/', `${x.name}: its front page`); }
+  for (const r of rows) if (r.url) assert.ok(!refer.some(h => host(r.url) === h || host(r.url).endsWith(`.${h}`)), `${r.id}: a listing of ${host(r.url)}`);
+  assert.ok(!JSON.stringify(rows).match(new RegExp(refer.map(h => h.replaceAll('.', '\\.')).join('|') || '(?!)')), 'no address of theirs in a row');
+});
+
+test('links: only https pages of the listing sites the config names; never street imagery or a workspace file', () => {
+  const portals = new Set(config.sites.map(s => s.name));
   const names = data.sources.filter(s => s.kind === 'portal').map(s => s.name);
-  for (const name of names) assert.ok(portals.has(name), `${name} is a listing portal of the config`);
+  for (const name of names) assert.ok(portals.has(name), `${name} is a site of the config`);
   for (const r of rows) {
-    assert.ok(['portal', 'street', 'advertiser'].includes(r.siteKind), r.id);
+    assert.ok(['portal', 'street'].includes(r.siteKind), r.id);
     if (r.siteKind === 'portal') assert.ok(Number.isInteger(r.site) && names[r.site], `${r.id}: a portal row names its portal`);
     else assert.equal(r.site, undefined, `${r.id}: only a listing portal is named`);
     if (r.url === undefined) continue;
@@ -273,8 +292,8 @@ test('measures: an asking amount is a positive number of baht on a facts row; th
   assert.equal(meta.priceFewN, 5, 'below this many an area shows its median with a dashed outline');
   assert.match(meta.unit.row, /never a building, a unit, a vacancy or a transaction/);
   assert.match(meta.unit.price, /not a (contract rent|sale price)/);
-  assert.match(meta.countRule.th, /เกณฑ์นับของชีตวิจัย/);
-  assert.match(meta.countRule.en, /count rule/);
+  assert.match(meta.countRule.th, /^“ตรวจแล้ว” = .*ไม่ได้แปลว่าคุยกับเจ้าของแล้ว/);
+  assert.match(meta.countRule.en, /^“Checked” = .*does not mean the owner was asked/);
 });
 
 test('price per unit: the amount ÷ the units it is asked for, with how the units are known; one unit is never assumed', () => {
@@ -285,7 +304,7 @@ test('price per unit: the amount ÷ the units it is asked for, with how the unit
     assert.equal(r.priceUnits !== undefined, has, `${r.id}: units of the price and price per unit come together`);
     assert.equal(r.unitsBasis !== undefined, has, `${r.id}: a price per unit says how its units are known`);
     if (!has) continue;
-    assert.ok(Number.isInteger(r[measure]) && Number.isInteger(r.priceUnits) && r.priceUnits >= 1, r.id);
+    assert.ok(Number.isInteger(r[measure]) && r.priceUnits > 0 && Math.abs(r.priceUnits * 100 - Math.round(r.priceUnits * 100)) < 1e-9, `${r.id}: units as stated, a fraction kept to two decimals`);
     assert.equal(r.unitAsk, halfUp(r[measure] / r.priceUnits), `${r.id}: ${r[measure]} ÷ ${r.priceUnits}`);
     assert.ok(bases.includes(r.unitsBasis), r.id);
     if (r.unitsBasis === 'frontage_4m') {

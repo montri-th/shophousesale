@@ -6,10 +6,11 @@
  * set-metric · back · explore-top · clear-focus · open-charts · open-table · clear-filter · leave-area.
  *
  * First screen: what the listings ask per unit — the median, the values the middle half lies between, from how many
- * listings in how many provinces — then, always, both numbers of the register: its listings and how many of them pass the
- * sheet's count rule (at the owner's request the page shows them all). No headline reads as a number of shophouses on the
- * market or as a market price: the unit is “รายการในทะเบียนวิจัย” (a listing in the research register) and every price is what
- * a listing asks.
+ * listings in how many provinces — then, always, both numbers: the listings collected and how many of them were checked (at
+ * the owner's request the page shows them all). No headline reads as a number of shophouses on the market or as a market
+ * price: the unit is “ประกาศที่เก็บได้” (a listing collected) and every price is what a listing asks. A listing names its
+ * source right under its price, with a button to the source's own page: the page refers its readers there, it does not
+ * stand in for the site.
  *
  * Copy (the family's rule, carried from the sibling): short text in the words of people looking for a building, with
  * pictograms and small bar charts where a sentence would stand, and no caveat on screen. Exactness comes from the names
@@ -59,13 +60,13 @@ const NOUN = () => T(DATASET.nounTh, DATASET.nounEnPlural);
 export const listings = n => T(`${num(n)} ประกาศ`, `${num(n)} ${plural(n, 'listing', 'listings')}`);
 const districts = (n, word = '') => T(`${num(n)} ${word || 'เขต/อำเภอ'}`, `${num(n)} ${plural(n, 'district', 'districts')}`);
 const provincesText = n => T(`${num(n)} จังหวัด`, `${num(n)} ${plural(n, 'province', 'provinces')}`);
-/** The unit of every count: a listing in the research register (never a building, never the market). */
-export const REGISTER_NOUN = () => T('รายการในทะเบียนวิจัย', 'listings in the research register');
-/** The rows a view counts, named by the status filter: the default is every listing in the research register. */
+/** The unit of every count: a listing the research team collected (never a building, never the market). */
+export const REGISTER_NOUN = () => T('ประกาศที่เก็บได้', 'listings collected');
+/** The rows a view counts, named by the status filter: the default is every listing collected. */
 export const cohortNoun = (cohort = '') => (!cohort ? REGISTER_NOUN()
-  : cohort === 'listed' ? T('รายการที่ผ่านเกณฑ์นับของชีต', 'listings that pass the sheet’s count rule')
+  : cohort === 'listed' ? T('ประกาศที่ตรวจแล้ว', 'checked listings')
     : cohort === 'review:duplicate' ? T('ประกาศซ้ำของอาคารเดียวกัน', 'second listings of a building')
-      : T('รายการที่รอตรวจ', 'listings waiting for a check'));
+      : T('ประกาศที่รอตรวจ', 'listings waiting for a check'));
 const PER_UNIT = () => T(DATASET.perUnitTh, DATASET.perUnitEn);
 /** A whole asking amount as text: "15,000 บาท/เดือน" (rent) or "3,900,000 บาท" (sale). */
 export const priceText = v => (Number.isFinite(v) && v > 0 ? `${num(Math.round(v))} ${T(DATASET.priceUnitTh, DATASET.priceUnitEn)}` : '');
@@ -82,7 +83,7 @@ export function madeText(r) {
   const units = unitsText(r.priceUnits);
   const how = r.unitsBasis === 'photo_count' ? T('ทีมวิจัยนับจากภาพอาคาร', 'counted by the team in a photograph')
     : r.unitsBasis !== 'frontage_4m' ? T('ตามที่ประกาศระบุ', 'as the listing states') : r.frontage ? T(`คิดจากหน้ากว้าง ${dec(r.frontage)} ม. ÷ 4 ม.`, `from its frontage, ${dec(r.frontage)} m ÷ 4 m`) : T('คิดจากหน้ากว้าง ÷ 4 ม.', 'from its frontage ÷ 4 m');
-  return r.priceUnits > 1 ? T(`ทั้งประกาศ ${priceText(r.ask)} ÷ ${units} (${how})`, `whole listing ${priceText(r.ask)} ÷ ${units} (${how})`) : `${units} (${how})`;
+  return r.priceUnits !== 1 ? T(`ทั้งประกาศ ${priceText(r.ask)} ÷ ${units} (${how})`, `whole listing ${priceText(r.ask)} ÷ ${units} (${how})`) : `${units} (${how})`;
 }
 /** "6,000–42,500": the range of a selection's prices per unit; one value when all are equal. */
 export const rangeText = s => (!s?.n ? '' : s.min === s.max ? num(Math.round(s.min)) : `${num(Math.round(s.min))}–${num(Math.round(s.max))}`);
@@ -157,18 +158,18 @@ export function compareBlock(c, {area = null, province = '', fillOf = null} = {}
 
 /** How the row's district was matched at build time (row.admin). */
 export const adminText = admin => ({
-  name: T('จากชื่อเขต/อำเภอในชีตวิจัย', 'from the district the research register names'),
-  province: T('ชีตวิจัยระบุแค่จังหวัด', 'the research register names the province only'),
+  name: T('จากชื่อเขต/อำเภอที่ทีมวิจัยบันทึก', 'from the district the research team recorded'),
+  province: T('รู้แค่จังหวัด', 'only the province is known'),
 }[admin] || '');
 /** What a drawn point is (row.pointFrom, from the sheet's coord_basis and coord_source). */
 export const pointText = from => ({
   listing_map: T('หมุดจากแผนที่ของประกาศ', 'pin from the listing’s own map'),
   team_check: T('หมุดจากการตรวจของทีมวิจัย', 'pin from the research team’s check'),
-  road: T('จุดระดับถนนที่ชีตวิจัยบันทึก ไม่ใช่ตัวอาคาร', 'a point at road level the register records, not the building'),
+  road: T('จุดระดับถนน ไม่ใช่ตัวอาคาร', 'a point at road level, not the building'),
   camera: T('จุดกล้องของภาพถนนที่เห็นป้าย อยู่บนถนน ไม่ใช่ตัวอาคาร', 'the camera position of the street image that shows the sign: on the road, not the building'),
   named_road: T('จุดประมาณบนถนนที่ประกาศระบุ', 'an approximate point on the road the listing names'),
   landmark: T('จุดประมาณจากสถานที่ใกล้เคียงที่ประกาศระบุ', 'an approximate point from a nearby place the listing names'),
-  coarse: T('จุดที่ชีตบันทึกละเอียดราว 100 เมตร (ทศนิยมไม่เกิน 3 ตำแหน่ง)', 'a point the register records to about 100 m (three decimals or fewer)'),
+  coarse: T('จุดละเอียดราว 100 เมตร', 'a point good to about 100 m'),
 }[from] || '');
 /** The sheet's own listing_status, kept for the record beside the evidence date the page reads. */
 export const sheetStatusText = status => ({
@@ -182,7 +183,7 @@ export function buildingText(link, r) {
   if (!link) return '';
   const m = num(Math.max(1, Math.round(link.distanceM || 0)));
   if (link.rule === 'camera') return T('อาคารที่กล้องถนนหันหา', 'the building the street camera faces');
-  if (link.rule === 'same') return T('อาคารเดียวกับรายการหลัก ตามที่ชีตวิจัยผูกไว้', 'the building of the listing it repeats, as the research sheet groups them');
+  if (link.rule === 'same') return T('อาคารเดียวกับประกาศหลัก', 'the building of the listing it repeats');
   if (link.rule === 'inside') return T('อาคารที่หมุดตกอยู่', 'the building the pin falls in');
   return T(`อาคารที่ใกล้หมุดที่สุด ${m} ม.`, `the building nearest the pin, ${m} m away`);
 }
@@ -200,14 +201,14 @@ export const tierText = tier => ({
   pointer: T('แสดงที่นับ วันที่ตรวจ และลิงก์ต้นทาง', 'place in the count, check date and source link shown'),
 }[tier] || '');
 /**
- * The right of a row's source as the research sheet records it today (row.right), and why the row shows what it shows:
- * a source the sheet has not checked shows its facts only on the owner's decision (meta.rights.override) — said so.
+ * What is known about using a row's source (row.right, and the day its terms were read: sources[].read): the site has given
+ * permission, or its terms were read and hold no ban on using listing data — never said as a permission it gave.
  */
-export const rightText = (r, rights = {}) => {
-  const granted = (rights?.gate?.facts || ['yes']).includes(r.right);
-  if (granted) return T('ชีตวิจัยบันทึกว่าแหล่งนี้เผยแพร่ได้', 'the research sheet records this source as publishable');
-  if (r.tier === 'facts' && rights?.override) return T('ชีตวิจัยยังไม่ได้ตรวจสิทธิ์เผยแพร่ของแหล่งนี้ · แสดงตามที่เจ้าของขอ', 'not checked yet in the research sheet · shown at the owner’s request');
-  return T(`ชีตวิจัยยังไม่ได้ตรวจสิทธิ์เผยแพร่ของแหล่งนี้ · ${tierText(r.tier)}`, `not checked yet in the research sheet · ${tierText(r.tier)}`);
+export const rightText = (r, rights = {}, read = '') => {
+  if ((rights?.gate?.facts || ['yes']).includes(r.right)) return T('เว็บนี้ให้อนุญาตแล้ว', 'this site has given permission');
+  if (r.siteKind === 'street') return T('เห็นป้ายจากภาพถนน ไม่แสดงภาพและไม่มีลิงก์ภาพ', 'a sign seen in street imagery; neither the image nor a link to it is shown');
+  if (read) return T(`อ่านเงื่อนไขของเว็บเมื่อ ${dateText(read)} ไม่พบข้อห้ามใช้ข้อมูลประกาศ`, `terms read on ${dateText(read)}: no ban on using listing data found`);
+  return T(`ยังไม่ได้ขออนุญาตเว็บนี้ · ${tierText(r.tier)}`, `this site has not been asked for permission · ${tierText(r.tier)}`);
 };
 /** Where a row was seen, without naming an advertiser. */
 export const siteText = r => (r.siteKind === 'portal' && r.site ? T(`เว็บประกาศ ${r.site}`, `listing site ${r.site}`)
@@ -215,6 +216,14 @@ export const siteText = r => (r.siteKind === 'portal' && r.site ? T(`เว็�
     : T('เว็บของผู้ประกาศเอง (ไม่ระบุชื่อ)', 'the advertiser’s own site (not named)'));
 export const siteShort = r => (r.siteKind === 'portal' && r.site ? r.site
   : r.siteKind === 'street' ? T('ป้ายในภาพถนน', 'Street sign') : T('เว็บผู้ประกาศ', 'Advertiser’s site'));
+
+/** “Meezub, ZmyHome, Teedin108 และอีก 5 เว็บ”: the three sites with most listings by name, then how many more. */
+export function siteNames(sources = [], top = 3) {
+  const sites = (sources || []).filter(s => s.kind === 'portal').map(s => ({name: s.name, n: s.listed + s.review})).sort((a, b) => b.n - a.n || (a.name < b.name ? -1 : 1));
+  if (!sites.length) return '';
+  const rest = sites.length - top, names = sites.slice(0, top).map(s => s.name).join(', ');
+  return rest > 0 ? T(`${names} และอีก ${num(rest)} เว็บ`, `${names} and ${num(rest)} more ${plural(rest, 'site', 'sites')}`) : names;
+}
 
 /* ---------- provenance ---------- */
 
@@ -236,9 +245,9 @@ export function provenance(ctx = {}, boundary = '', {trend = ''} = {}) {
   const meta = ctx.meta || {};
   const [from, to] = meta.checkedRange || [meta.checkedOn || '', meta.checkedOn || ''];
   const read = meta.master?.exportedOn || '';      // the counts are those of the sheet on the day it was read
-  const sources = [T('ชีตวิจัย CityMETER', 'the CityMETER research register'), T('ประกาศบนเว็บประกาศและป้ายในภาพถนน', 'listings on listing sites and signs in street imagery'), trend].filter(Boolean);
+  const sources = [siteNames(ctx.sources), ctx.sources?.some(s => s.kind === 'street') ? T('ป้ายในภาพถนน', 'signs in street imagery') : '', trend].filter(Boolean);
   const name = `CityMETER ${DATASET.nameEn}`;
-  return `<p class="hint panel-foot provenance"><span class="prov-part" data-prov="dataset">${pic('dataset')}<span class="sr-only">${esc(T('ชุดข้อมูล ', 'Dataset '))}</span>${esc(name)}</span> <span class="prov-part" data-prov="source"><span class="sr-only">${esc(T('แหล่ง', 'Source: '))}</span>${esc(T('จาก ', 'from '))}${esc(sources.join(' · '))}</span><span class="prov-part" data-prov="date">${pic('date')}<span class="sr-only">${esc(T('วันที่ ', 'Date: '))}</span>${esc(T('ตรวจ ', 'checked '))}${esc(dateRangeText(from, to))}${read ? esc(T(` · อ่านชีต ${dateText(read)}`, ` · sheet read ${dateText(read)}`)) : ''}</span><span class="prov-part" data-prov="boundary">${pic('area')}<span class="sr-only">${esc(T('ขอบเขต ', 'Boundary '))}</span>${boundary}</span><span class="prov-part prov-method"><a href="${METHOD_URL}" target="_blank" rel="noopener">${esc(T('วิธีนับ', 'How it is counted'))}</a></span></p>`;
+  return `<p class="hint panel-foot provenance"><span class="prov-part" data-prov="dataset">${pic('dataset')}<span class="sr-only">${esc(T('ชุดข้อมูล ', 'Dataset '))}</span>${esc(name)}</span> <span class="prov-part" data-prov="source"><span class="sr-only">${esc(T('แหล่ง', 'Source: '))}</span>${esc(T('จาก ', 'from '))}${esc(sources.join(' · '))}</span><span class="prov-part" data-prov="date">${pic('date')}<span class="sr-only">${esc(T('วันที่ ', 'Date: '))}</span>${esc(T('ตรวจ ', 'checked '))}${esc(dateRangeText(from, to))}${read ? esc(T(` · ข้อมูล ณ ${dateText(read)}`, ` · data as of ${dateText(read)}`)) : ''}</span><span class="prov-part" data-prov="boundary">${pic('area')}<span class="sr-only">${esc(T('ขอบเขต ', 'Boundary '))}</span>${boundary}</span><span class="prov-part prov-method"><a href="${METHOD_URL}" target="_blank" rel="noopener">${esc(T('วิธีนับ', 'How it is counted'))}</a></span></p>`;
 }
 
 /* ---------- shared fragments ---------- */
@@ -275,48 +284,59 @@ function plainBars(items, label) {
   if (!shown.length) return '';
   const max = Math.max(1, ...shown.map(x => x.count));
   return `<ul class="mix-list" aria-label="${esc(label)}">${shown.map(x => {
-    const inner = `<span class="mix-label">${x.keep ? thai(x.label) : esc(x.label)}</span>
+    const u = x.url ? safeURL(x.url) : '', name = x.keep ? thai(x.label) : esc(x.label);
+    const inner = `<span class="mix-label">${u ? `<a class="site-link" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${name}</a>` : name}</span>
       <span class="mix-track" aria-hidden="true"><span class="mix-fill size-fill" style="width:${bar(x.count, max)}%"></span></span>
       <span class="mix-value data-number">${num(x.count)}</span>`;
     return x.action ? `<li><button type="button" class="mix-row" data-action="${esc(x.action)}" data-value="${esc(x.value)}" title="${esc(x.title || '')}">${inner}</button></li>` : `<li${x.title ? ` title="${esc(x.title)}"` : ''}>${inner}</li>`;
   }).join('')}</ul>`;
 }
 
-/** Where the listings were seen: portals by name, then the groups that carry no name. */
-function sourcesSection(s) {
-  const items = [...s.portals.map(p => ({label: p.name, count: p.count})),
-    {label: T('เว็บของผู้ประกาศเอง (ไม่ระบุชื่อ)', 'Advertisers’ own sites (not named)'), count: s.advertiser},
+/**
+ * Where the listings were seen: every site by name, with a way to its front page, then the signs. Below, the sites this page
+ * uses nothing of (meta.refer: their terms ask for permission first) — a way there, nothing more.
+ */
+function sourcesSection(s, ctx = {}) {
+  const home = new Map((ctx.sources || []).map(x => [x.name, x.url || '']));
+  const items = [...s.portals.map(p => ({label: p.name, keep: true, count: p.count, url: home.get(p.name)})),
     {label: T('ป้ายหน้าอาคารในภาพถนน', 'Signs on buildings in street imagery'), count: s.street}];
-  const bars = plainBars(items, T('แหล่งที่พบประกาศ (ประกาศ)', 'Where the listings were seen (listings)'));
-  return bars ? `<section class="panel-section"><div class="section-heading">${heading('dataset', T('แหล่งที่พบประกาศ', 'Where the listings were seen'))}<span class="hint">${esc(T('ประกาศ', 'listings'))}</span></div>${bars}</section>` : '';
+  const bars = plainBars(items, T('ประกาศมาจากเว็บไหน (ประกาศ)', 'Where the listings are from (listings)'));
+  if (!bars) return '';
+  return `<section class="panel-section" data-section="sources"><div class="section-heading">${heading('dataset', T('ประกาศมาจากเว็บไหน', 'Where the listings are from'))}<span class="hint">${esc(T('ประกาศ', 'listings'))}</span></div>${bars}<p class="hint">${esc(T('รูป รายละเอียด และผู้ติดต่ออยู่ที่เว็บต้นทาง', 'Photographs, details and contacts are on the source site'))}</p>${referLine(ctx)}</section>`;
+}
+/** The sites the page only sends its readers to. '' when the data names none. */
+export function referLine(ctx = {}) {
+  const sites = (ctx.meta?.refer || []).map(x => ({name: T(x.name, x.nameEn || x.name), url: safeURL(x.url)})).filter(x => x.url);
+  if (!sites.length) return '';
+  return `<p class="hint refer-line">${esc(T('เว็บเหล่านี้ก็มีประกาศ หน้านี้ไม่ได้นำมาแสดง เปิดดูที่เว็บได้โดยตรง', 'These sites carry listings too; none of theirs is shown here. Open them directly'))}: ${sites.map(x => `<a class="site-link" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${thai(x.name)}</a>`).join(' · ')}</p>`;
 }
 
 /**
- * The status of the listings as the research sheet states it: how many pass its count rule and how many wait, by
+ * How far the listings were checked: how many were (they pass the sheet's count rule) and how many wait, by
  * reason — each bar is the status filter that shows those rows. Below: the duplicates (shown under the listing they
  * repeat, never counted) and the listings of the register that are not shown at all, with the reason.
  */
 function statusSection(mix, ctx = {}) {
   if (!mix?.total && !mix?.duplicates) return '';
-  const items = [{label: T('ผ่านเกณฑ์นับของชีต', 'Pass the sheet’s count rule'), count: mix.listed, action: 'filter-cohort', value: 'listed', title: ctx.countRule || ''},
+  const items = [{label: T('ตรวจแล้ว', 'Checked'), count: mix.listed, action: 'filter-cohort', value: 'listed', title: ctx.countRule || ''},
     ...mix.waits.map(x => ({label: x.label, count: x.count, action: 'filter-cohort', value: x.value, title: T(`ดู ${listings(x.count)}นี้`, `Show these ${num(x.count)}`)}))];
-  const dup = mix.duplicates ? `<p class="fact-line">${pic('building', 'fact-icon')}<button type="button" class="link-button" data-action="filter-cohort" data-value="review:duplicate">${esc(T(`ประกาศซ้ำของอาคารเดียวกัน ${listings(mix.duplicates)}`, `${num(mix.duplicates)} second ${plural(mix.duplicates, 'listing', 'listings')} of a building`))}</button> ${esc(T('แสดงใต้รายการหลัก ไม่นับซ้ำ', 'shown under the listing repeated, never counted twice'))}</p>` : '';
-  return `<section class="panel-section" data-section="status"><div class="section-heading">${heading('date', T('สถานะตามชีตวิจัย', 'Status in the research register'))}<span class="hint">${esc(T(`${num(mix.listed)} จาก ${listings(mix.total)}ผ่านเกณฑ์นับ`, `${num(mix.listed)} of ${listings(mix.total)} ${plural(mix.listed, 'passes', 'pass')} the count rule`))}</span></div>${plainBars(items, T('สถานะตามชีตวิจัย (ประกาศ)', 'Status in the research register (listings)'))}${dup}</section>`;
+  const dup = mix.duplicates ? `<p class="fact-line">${pic('building', 'fact-icon')}<button type="button" class="link-button" data-action="filter-cohort" data-value="review:duplicate">${esc(T(`ประกาศซ้ำของอาคารเดียวกัน ${listings(mix.duplicates)}`, `${num(mix.duplicates)} second ${plural(mix.duplicates, 'listing', 'listings')} of a building`))}</button> ${esc(T('แสดงใต้ประกาศหลัก ไม่นับซ้ำ', 'shown under the listing repeated, never counted twice'))}</p>` : '';
+  return `<section class="panel-section" data-section="status"><div class="section-heading">${heading('date', T('ตรวจแล้วแค่ไหน', 'How far checked'))}<span class="hint">${esc(T(`ตรวจแล้ว ${num(mix.listed)} จาก ${listings(mix.total)}`, `${num(mix.listed)} of ${listings(mix.total)} checked`))}</span></div>${plainBars(items, T('ตรวจแล้วแค่ไหน (ประกาศ)', 'How far checked (listings)'))}${dup}</section>`;
 }
 
 /**
- * The source's right, said plainly: what the research sheet records and on whose decision the facts are shown; then
- * the listings of the register that are not on the page because their source does not allow outside use.
+ * Which sites the page uses and on what ground (meta.rights), and the day their terms were read; then the listings that are
+ * not on the page because their site asks for permission first, or because its terms could not be read.
  */
 function rightsSection(ctx = {}) {
   const meta = ctx.meta || {}, c = meta.counts || {};
   const text = T(meta.rights?.th || '', meta.rights?.en || '');
   if (!text && !c.withheld && !c.removed) return '';
-  const out = [c.withheld ? T(` · ไม่แสดง ${listings(c.withheld)}จากแหล่งที่ไม่ให้ใช้ภายนอก${c.withheldPassing ? ` (ในนั้น ${num(c.withheldPassing)} ผ่านเกณฑ์นับของชีต)` : ''}`,
-    ` · ${listings(c.withheld)} from sources that do not allow outside use ${plural(c.withheld, 'is', 'are')} not shown${c.withheldPassing ? ` (${num(c.withheldPassing)} of them ${plural(c.withheldPassing, 'passes', 'pass')} the sheet’s count rule)` : ''}`) : '',
+  const out = [c.withheld ? T(` · ไม่แสดง ${listings(c.withheld)}จาก ${num(c.withheldSites)} เว็บที่ต้องขออนุญาตก่อนหรือยังอ่านเงื่อนไขไม่ได้`,
+    ` · ${listings(c.withheld)} from ${num(c.withheldSites)} ${plural(c.withheldSites, 'site', 'sites')} that require permission first, or whose terms could not be read, ${plural(c.withheld, 'is', 'are')} not shown`) : '',
   c.removed ? T(` · ตัดออก ${listings(c.removed)}ที่หน้าต้นทางถูกลบแล้ว`, ` · ${listings(c.removed)} whose page is gone ${plural(c.removed, 'is', 'are')} left out`) : ''].join('');
-  const held = out ? `<p class="fact-line">${pic('dataset', 'fact-icon')}<span>${esc(T(`ทะเบียนวิจัยมี ${listings(c.masterRows)}`, `The research register holds ${listings(c.masterRows)}`))}${esc(out)}</span></p>` : '';
-  return `<section class="panel-section" data-section="rights"><div class="section-heading">${heading('dataset', T('สิทธิ์ของแหล่ง', 'The sources’ rights'))}<span class="hint">${esc(meta.rights?.override ? T('ตามที่เจ้าของขอ', 'at the owner’s request') : T('ตามชีตวิจัย', 'as the register records'))}</span></div>${text ? `<p class="hint">${esc(text)}</p>` : ''}${held}</section>`;
+  const held = out ? `<p class="fact-line">${pic('dataset', 'fact-icon')}<span>${esc(T(`ทีมวิจัยพบ ${listings(c.masterRows)}`, `The research team found ${listings(c.masterRows)}`))}${esc(out)}</span></p>` : '';
+  return `<section class="panel-section" data-section="rights"><div class="section-heading">${heading('dataset', T('ใช้ประกาศจากเว็บไหนได้บ้าง', 'Which sites are used'))}<span class="hint">${meta.rights?.readOn ? esc(T(`อ่านเงื่อนไข ${dateText(meta.rights.readOn)}`, `terms read ${dateText(meta.rights.readOn)}`)) : ''}</span></div>${text ? `<p class="hint">${esc(text)}</p>` : ''}${held}</section>`;
 }
 
 /** The line under a listing in a list: the date of its evidence · site · where · its status in the sheet. */
@@ -397,19 +417,24 @@ function focusToggle(focusMode, count, areas) {
     : `<button type="button" data-action="explore-top" class="btn primary">${esc(T(`โฟกัส ${num(count)} ${words(areas)}นี้`, `Focus on ${plural(count, 'this district', `these ${num(count)} districts`)}`))}</button>`;
 }
 
+/** “ตรวจแล้ว 1,087 · รอตรวจ 185” / “1,087 checked · 185 wait for a check”. */
+const checkedAndWaiting = (passing, waiting) => {
+  const one = (n, th, en) => nw(EN() ? `<strong class="data-number">${num(n)}</strong> ${esc(en)}` : `${esc(th)} <strong class="data-number">${num(n)}</strong>`);
+  return `${one(passing, 'ตรวจแล้ว', 'checked')} · ${one(waiting, 'รอตรวจ', `${plural(waiting, 'waits', 'wait')} for a check`)}`;
+};
 /**
- * The headline of the default view: both numbers side by side — the listings in the research register (the rows of
- * the view) and how many of them pass the sheet's count rule — then how many wait. Never a number of buildings.
+ * The headline of the default view: both numbers side by side — the listings collected (the rows of the view) and how
+ * many of them were checked (they pass the sheet's count rule) — then how many wait. Never a number of buildings.
  */
 function bothNumbers(total, ctx) {
   const passing = ctx.passing || 0, waiting = Math.max(0, total - passing);
-  return `<span class="aha-number data-number">${num(total)}</span><span class="aha-headline">${esc(REGISTER_NOUN())} · ${nw(`<strong class="data-number">${num(passing)}</strong> ${esc(T('ผ่านเกณฑ์นับของชีต', `${plural(passing, 'passes', 'pass')} the sheet’s count rule`))}`)} · ${nw(`<strong class="data-number">${num(waiting)}</strong> ${esc(T('รอตรวจ', `${plural(waiting, 'waits', 'wait')} for a check`))}`)}</span>`;
+  return `<span class="aha-number data-number">${num(total)}</span><span class="aha-headline">${esc(REGISTER_NOUN())} · ${checkedAndWaiting(passing, waiting)}</span>`;
 }
 
 /** Both numbers of the register in one line, under a finding that leads with prices. */
 function registerLine(total, ctx) {
   const passing = ctx.passing || 0, waiting = Math.max(0, total - passing);
-  return `<p class="aha-secondary">${pic('dataset')}${nw(`<strong class="data-number">${num(total)}</strong> ${esc(REGISTER_NOUN())}`)} · ${nw(`<strong class="data-number">${num(passing)}</strong> ${esc(T('ผ่านเกณฑ์นับของชีต', `${plural(passing, 'passes', 'pass')} the sheet’s count rule`))}`)} · ${nw(`<strong class="data-number">${num(waiting)}</strong> ${esc(T('รอตรวจ', `${plural(waiting, 'waits', 'wait')} for a check`))}`)}</p>`;
+  return `<p class="aha-secondary">${pic('dataset')}${nw(`<strong class="data-number">${num(total)}</strong> ${esc(REGISTER_NOUN())}`)} · ${checkedAndWaiting(passing, waiting)}</p>`;
 }
 const areaOfInsight = (a, level) => (level === 'province' ? `<button type="button" class="link-button" data-action="select-province" data-id="${esc(a.id)}">${esc(provinceName(a.id))}</button>` : areaButton(a));
 
@@ -451,7 +476,7 @@ export function renderOverview({insight, summary, overview, focusMode = 'auto', 
   const home = provinceName(insight.home);
   const noun = cohortNoun(ctx.cohort);
   const finding = T('ข้อค้นพบ', 'Finding');
-  const register = T('ทะเบียนวิจัย', 'Research register');
+  const register = T('ภาพรวม', 'Overview');
   let aha;
   if (!summary.count && focusMode !== 'explicit') {
     aha = `${ahaOpen('', finding)}<h2>${esc(T('ไม่พบประกาศตามตัวกรองนี้', 'No listing matches these filters'))}</h2>
@@ -478,7 +503,7 @@ export function renderOverview({insight, summary, overview, focusMode = 'auto', 
       ${restLine(insight.rest)}${outsideLine(insight, unit, province)}
       <div class="aha-actions">${chartsButton()}</div></section>`;
   } else if (!count) {
-    aha = `${ahaOpen('', finding)}<h2><span class="aha-number data-number">${num(summary.count)}</span><span class="aha-headline">${esc(T(`${noun} · ชีตวิจัยระบุแค่จังหวัด`, `${noun} · the register names a province only`))}</span></h2>
+    aha = `${ahaOpen('', finding)}<h2><span class="aha-number data-number">${num(summary.count)}</span><span class="aha-headline">${esc(T(`${noun} · รู้แค่จังหวัด`, `${noun} · only the province is known`))}</span></h2>
       <div class="aha-actions">${tableButton()}</div></section>`;
   } else if (!ctx.cohort) {
     // The default view: every listing of the register. The headline gives both numbers; the first finding — where the
@@ -507,7 +532,7 @@ export function renderOverview({insight, summary, overview, focusMode = 'auto', 
   const narrowed = focusMode !== 'none' && count > 0 && summary.count !== overview.count;
   const metrics = `<section class="metrics" aria-label="${esc(narrowed ? T('ตัวเลขของพื้นที่ที่โฟกัส', 'Figures of the focused area') : T('ตัวเลขรวมของข้อมูลที่เลือก', 'Totals of the selection'))}">
     ${metricTile(summary.count, T(`ประกาศ${narrowed ? ' ในโฟกัส' : ''}`, `${plural(summary.count, 'listing', 'listings')}${narrowed ? ' in focus' : ''}`), 'building', ctx.countNote || '',
-      ctx.cohort ? '' : T(`${num(summary.listed)} ผ่านเกณฑ์นับ`, `${num(summary.listed)} ${plural(summary.listed, 'passes', 'pass')} the count rule`))}
+      ctx.cohort ? '' : T(`ตรวจแล้ว ${num(summary.listed)}`, `${num(summary.listed)} checked`))}
     ${price && ctx.hasPrices ? metricTile(summary.price.n, T('มีราคาต่อคูหา', 'with a price per unit'), 'price', summary.price.amountOnly ? wholeOnly(summary.price.amountOnly) : '',
     summary.price.amountOnly ? T(`อีก ${num(summary.price.amountOnly)} ไม่ทราบจำนวนคูหา`, `${num(summary.price.amountOnly)} more: units not known`) : '') : priceTile(summary.price, ctx)}
     ${metricTile(summary.areas, T(narrowed ? w : 'เขต/อำเภอ', plural(summary.areas, 'district', 'districts')), 'area')}
@@ -534,7 +559,7 @@ export function renderOverview({insight, summary, overview, focusMode = 'auto', 
   const mix = overview.count ? `<section class="panel-section"><div class="section-heading">${heading('date', T('วันที่ของหลักฐาน', 'Date of the evidence'))}<span class="hint">${esc(T('ประกาศ', 'listings'))}</span></div>${groupBars(overview.mix.byGroup)}</section>` : '';
   const sb = overview.count ? sizeBars(overview.sizes) : '';
   const sizes = sb ? `<section class="panel-section"><div class="section-heading">${heading('relief', T('จำนวนชั้น', 'Floors'))}<span class="hint">${esc(T('ประกาศ', 'listings'))}</span></div>${sb}</section>` : '';
-  const sources = overview.count ? sourcesSection(overview.sources) : '';
+  const sources = overview.count ? sourcesSection(overview.sources, ctx) : '';
   const status = statusSection(ctx.checkMix, ctx);
   // A province against the country: its prices, the country's, and what the difference means.
   const compared = province && ctx.compare ? compareBlock(ctx.compare, {province, fillOf: ctx.fillOf}) : '';
@@ -590,7 +615,7 @@ export function renderArea(p, classOf, ctx = {}) {
       <h2>${placeHtml}</h2>${other}
       ${rank}
       <div class="metrics compact">${priceTile(p.price, ctx, place)}${metricTile(p.count, T('ประกาศ', plural(p.count, 'listing', 'listings')), 'building', ctx.countNote || '',
-        ctx.cohort ? '' : T(`${num(p.check.listed)} ผ่านเกณฑ์นับ`, `${num(p.check.listed)} ${plural(p.check.listed, 'passes', 'pass')} the count rule`))}${metricTile(share, T(`ของ${prov}`, `of ${prov}`), 'province', shareDetail)}${ctx.hasPoints ? metricTile(p.points, T('มีจุด', plural(p.points, 'point', 'points')), 'maps',
+        ctx.cohort ? '' : T(`ตรวจแล้ว ${num(p.check.listed)}`, `${num(p.check.listed)} checked`))}${metricTile(share, T(`ของ${prov}`, `of ${prov}`), 'province', shareDetail)}${ctx.hasPoints ? metricTile(p.points, T('มีจุด', plural(p.points, 'point', 'points')), 'maps',
         T(`${num(p.points)} จาก ${listings(p.count)}มีจุดบนแผนที่ · หมุดของประกาศ ${num(p.pins)} · ${UNVERIFIED()} ${num(p.points - p.pins)}`, `${num(p.points)} of ${listings(p.count)} ${plural(p.points, 'has', 'have')} a point on the map · ${num(p.pins)} ${plural(p.pins, 'is a', 'are')} listing ${plural(p.pins, 'pin', 'pins')} · ${num(p.points - p.pins)} ${UNVERIFIED()}`),
         p.points - p.pins ? T(`${num(p.points - p.pins)} ยังไม่ยืนยัน`, `${num(p.points - p.pins)} not verified`) : '') : ''}</div>
       ${priceFacts(p, prov, ctx)}
@@ -607,7 +632,7 @@ export function renderArea(p, classOf, ctx = {}) {
     <section class="panel-section"><div class="section-heading">${heading('date', T('วันที่ของหลักฐาน', 'Date of the evidence'))}<span class="hint">${esc(T('ประกาศ', 'listings'))}</span></div>${groupBars(p.byGroup)}</section>
     ${sb ? `<section class="panel-section"><div class="section-heading">${heading('relief', T('จำนวนชั้น', 'Floors'))}<span class="hint">${esc(T('ประกาศ', 'listings'))}</span></div>${sb}</section>` : ''}
     ${statusSection(p.check, ctx)}
-    ${sourcesSection(p.sources)}
+    ${sourcesSection(p.sources, ctx)}
     ${trendSection(ctx)}
     ${provenance(ctx, boundary, {trend: trendOf(ctx)})}`;
 }
@@ -671,40 +696,42 @@ export function renderListing(d, ctx = {}) {
     : link_ ? `<p class="fact-line" data-building="${esc(link_.rule)}">${pic('building', 'fact-icon')}<span><strong>${esc(T('แนวอาคาร', 'Building row'))}</strong>: ${esc(buildingText(link_, r))}${esc(camera)} · ${esc(HOUSE_NOT_CONFIRMED())}</span></p>`
       : bd?.none ? `<p class="fact-line" data-building="none">${pic('building', 'fact-icon')}<span>${esc(cap(NO_BUILDING()))}</span></p>`
         : isApproximate(r) && hasPoint(r) ? `<p class="fact-line" data-building="approximate">${pic('building', 'fact-icon')}<span>${esc(cap(ONLY_NEARBY()))}</span></p>` : '';
-  const sourceLink = r.url ? link(r.url, T('เปิดประกาศต้นทาง', 'Open the source listing'), 'btn quiet source-link') : '';
-  const lead = facts ? '' : `<p class="fact-line">${pic('dataset', 'fact-icon')}${esc(T('ยังไม่ได้ตรวจสิทธิ์เผยแพร่ของแหล่งนี้ จึงแสดงแค่ที่นับ วันที่ตรวจ และลิงก์ต้นทาง', 'The right to publish from this source is not checked yet: only its place in the count, the check date and the source link are shown'))}</p>`;
-  // The status as the sheet states it: it passes the count rule, or it waits (with the reason), or it repeats another row.
+  // The source stands right under the price: its name, what the reader finds there, and the way to the listing's own page.
+  const from = (ctx.sources || []).find(s => s.kind === 'portal' && s.name === r.site), go = r.url || from?.url || '';
+  const credit = r.siteKind === 'portal' && r.site ? `<div class="listing-credit" data-site="${esc(r.site)}"><p class="eyebrow">${esc(T('ประกาศจาก', 'Listed on'))}</p><p class="credit-name">${thai(r.site)}</p><p class="hint">${esc(r.url ? T('รูป รายละเอียด และผู้ติดต่ออยู่ที่หน้าประกาศ', 'Photographs, details and the contact are on the listing page') : T('เปิดหน้าประกาศโดยตรงไม่ได้ ค้นต่อที่เว็บต้นทาง', 'No direct way to the listing page: search for it on the source site'))}</p>${link(go, T(`ดูประกาศที่ ${r.site}`, `See it on ${r.site}`), 'btn primary source-go')}</div>`
+    : r.siteKind === 'street' ? `<p class="fact-line" data-site="street">${pic('maps', 'fact-icon')}<span>${esc(cap(siteText(r)))}</span></p>` : '';
+  const lead = facts ? '' : `<p class="fact-line">${pic('dataset', 'fact-icon')}${esc(T('ยังไม่ได้ขออนุญาตเว็บนี้ จึงแสดงแค่ที่นับ วันที่ตรวจ และลิงก์ต้นทาง', 'This site has not been asked for permission: only the place in the count, the check date and the source link are shown'))}</p>`;
+  // How far it was checked: checked (it passes the sheet's count rule), or it waits (with the reason), or it repeats another row.
   const status = checkStatus(r, ctx.reasons || []);
-  const statusChip = `<span class="fact-chip${status.passes ? '' : ' is-quiet'}" data-status="${esc(status.id)}" title="${esc(status.passes ? ctx.countRule || '' : T('ชีตวิจัยยังไม่ได้ตรวจรายการนี้ครบตามด่านของชุดข้อมูล', 'The research sheet has not finished checking this listing against the dataset’s gates'))}">${pic('date')}${esc(status.label)}</span>`;
+  const statusChip = `<span class="fact-chip${status.passes ? '' : ' is-quiet'}" data-status="${esc(status.id)}" title="${esc(status.passes ? ctx.countRule || '' : T('ประกาศนี้ยังตรวจไม่ครบ', 'This listing has not been fully checked'))}">${pic('date')}${esc(status.label)}</span>`;
   const unverified = isUnverifiedPoint(r) && !link_;
   const estimated = unverified && isApproximate(r);      // the words of the point itself: a place to look from, never the building
   const pointChip = unverified ? `<span class="fact-chip is-quiet" data-point="${estimated ? 'approximate' : 'unverified'}" title="${esc(pointText(r.pointFrom))}">${pic('maps')}${esc(estimated ? APPROXIMATE() : UNVERIFIED())}</span>` : '';
   const places = isApproximate(r) ? 3 : 5;      // an approximate position is not written finer than it is
   const coords = hasPoint(r) ? `${r.latitude.toFixed(places)}, ${r.longitude.toFixed(places)}` : '';
   const point = coords ? `<span class="data-number">${esc(coords)}</span><br><span class="hint">${isUnverifiedPoint(r) ? `${esc(isApproximate(r) ? APPROXIMATE() : UNVERIFIED())} · ` : ''}${esc(pointText(r.pointFrom))}</span>`
-    : `<span>${esc(T('ไม่มีจุดบนแผนที่', 'No point on the map'))}</span><br><span class="hint">${esc(facts ? T('ชีตวิจัยยังไม่มีพิกัดของประกาศนี้', 'the register holds no coordinate for this listing yet') : T('จุดเป็นข้อมูลจากประกาศ จึงยังไม่เผยแพร่', 'a point is a fact from the listing, not published yet'))}</span>`;
+    : `<span>${esc(T('ไม่มีจุดบนแผนที่', 'No point on the map'))}</span><br><span class="hint">${esc(facts ? T('ยังไม่มีพิกัดของประกาศนี้', 'no coordinate for this listing yet') : T('จุดเป็นข้อมูลจากประกาศ จึงยังไม่เผยแพร่', 'a point is a fact from the listing, not published yet'))}</span>`;
   const same = d.sameArea.count && d.area ? `<p class="fact-line">${pic('area', 'fact-icon')}${esc(T('ในพื้นที่เดียวกัน', 'In the same district:'))} <button type="button" class="link-button" data-action="select-area" data-id="${esc(d.area.id)}">${esc(T(`อีก ${listings(d.sameArea.count)}`, `${num(d.sameArea.count)} more ${plural(d.sameArea.count, 'listing', 'listings')}`))}</button></p>` : '';
   // A duplicate names the row it repeats; a row that has duplicates lists them (visible, never counted twice).
-  const repeats = d.parent ? `<p class="fact-line" data-duplicate="of">${pic('building', 'fact-icon')}${esc(T('ชีตวิจัยผูกรายการนี้เป็นประกาศซ้ำของอาคารเดียวกับ', 'The research sheet groups this as a second listing of the same building as'))} <button type="button" class="link-button" data-action="select-listing" data-id="${esc(d.parent.id)}">${nameHTML(d.parent)}</button> · ${esc(T('ไม่นับซ้ำ', 'not counted twice'))}</p>` : '';
+  const repeats = d.parent ? `<p class="fact-line" data-duplicate="of">${pic('building', 'fact-icon')}${esc(T('ประกาศซ้ำของอาคารเดียวกับ', 'A second listing of the same building as'))} <button type="button" class="link-button" data-action="select-listing" data-id="${esc(d.parent.id)}">${nameHTML(d.parent)}</button> · ${esc(T('ไม่นับซ้ำ', 'not counted twice'))}</p>` : '';
   const repeated = d.duplicates?.length ? `<section class="panel-section" data-duplicate="list"><div class="section-heading">${heading('building', T('ประกาศซ้ำของอาคารเดียวกัน', 'Second listings of the same building'))}<span class="hint">${esc(T('ไม่นับซ้ำ', 'not counted twice'))}</span></div>${listingList(d.duplicates, {reasons: ctx.reasons, fill: ctx.fill})}</section>`
-    : r.dup && !d.parent ? `<p class="fact-line">${pic('building', 'fact-icon')}${esc(T('ชีตวิจัยผูกรายการนี้กับประกาศอื่นของอาคารเดียวกัน นับครั้งเดียว', 'The research sheet groups this listing with another listing of the same building: counted once'))}</p>` : '';
+    : r.dup && !d.parent ? `<p class="fact-line">${pic('building', 'fact-icon')}${esc(T('อาคารนี้มีประกาศอื่นด้วย นับครั้งเดียว', 'This building has another listing too: counted once'))}</p>` : '';
   return `<section class="detail-head store">
       <button type="button" class="btn quiet back" data-action="back">${esc(T('กลับ', 'Back'))}</button>
       <div class="identity"><span class="identity-cue">${cueMarkup(r.series, {fill: ctx.fill?.(r) || ''})}</span><div>
         <p class="eyebrow eyebrow-cue">${esc(d.group?.label || '')}</p>
         <h2>${nameHTML(r)}</h2></div></div>
-      ${priceBlock}${facts && ctx.compare && perUnit != null ? compareBlock(ctx.compare, {area: d.area, province: r.province, fillOf: ctx.fillOf}) : ''}
+      ${priceBlock}${credit}${facts && ctx.compare && perUnit != null ? compareBlock(ctx.compare, {area: d.area, province: r.province, fillOf: ctx.fillOf}) : ''}
       <div class="fact-chips">${statusChip}${otherChip}${floorsChip}${unitsChip}${frontChip}${groundChip}${spaceChip}${landChip}${roadChip}${areaChip}${checkedChip}${pointChip}${buildingChip}</div>
       ${buildingLine}${lead}${repeats}${same}
-      ${sourceLink ? `<div class="detail-actions">${sourceLink}</div>` : ''}
       <details class="source-details"><summary>${esc(T('ที่มาและพิกัด', 'Source and position'))}</summary>
         <dl class="facts">
           <dt>${esc(T('แหล่ง', 'Source'))}</dt><dd>${esc(siteText(r))}${r.url ? ` · ${link(r.url, T('หน้าประกาศ', 'listing page'))}` : ''}</dd>
-          <dt>${esc(T('วันที่ตรวจ', 'Checked'))}</dt><dd>${esc(r.checked ? dateText(r.checked) : T('ไม่ระบุในชีตวิจัย', 'not recorded in the register'))}</dd>
-          <dt>${esc(T('วันที่ของหลักฐาน', 'Date of the evidence'))}</dt><dd>${esc(when ? cap(when) : T('ไม่มีในชีตวิจัย', 'none in the register'))} · ${esc(d.group?.label || '')}</dd>
-          <dt>${esc(T('สถานะประกาศในชีต', 'Listing status in the sheet'))}</dt><dd>${esc(sheetStatusText(r.status))}</dd>
-          <dt>${esc(T('สถานะตามชีตวิจัย', 'Status in the register'))}</dt><dd>${esc(status.label)}</dd>
-          <dt>${esc(T('สิทธิ์ของแหล่ง', 'The source’s right'))}</dt><dd>${esc(rightText(r, ctx.meta?.rights))}</dd>
+          <dt>${esc(T('วันที่ตรวจ', 'Checked'))}</dt><dd>${esc(r.checked ? dateText(r.checked) : T('ไม่ได้บันทึกไว้', 'not recorded'))}</dd>
+          <dt>${esc(T('วันที่ของหลักฐาน', 'Date of the evidence'))}</dt><dd>${esc(when ? cap(when) : T('ไม่มี', 'none'))} · ${esc(d.group?.label || '')}</dd>
+          <dt>${esc(T('หน้าประกาศเมื่อตรวจ', 'The page when checked'))}</dt><dd>${esc(sheetStatusText(r.status))}</dd>
+          <dt>${esc(T('ตรวจแล้วแค่ไหน', 'How far checked'))}</dt><dd>${esc(status.label)}</dd>
+          <dt>${esc(T('การใช้ข้อมูลของเว็บนี้', 'Use of this site’s data'))}</dt><dd>${esc(rightText(r, ctx.meta?.rights, from?.read))}</dd>
           ${r.listed ? `<dt>${esc(T('วันลงประกาศ', 'Listed'))}</dt><dd>${esc(dateText(r.listed))}</dd>` : ''}
           ${r.updated ? `<dt>${esc(T('ปรับปรุงล่าสุด', 'Updated'))}</dt><dd>${esc(dateText(r.updated))}</dd>` : ''}
           ${r.ask ? `<dt>${esc(T(DATASET.priceTh, cap(DATASET.priceEn)))}</dt><dd>${esc(perUnit != null ? `${unitPriceText(perUnit)} · ${madeText(r)}` : amountText(r))} · ${esc(T('ตามที่ประกาศขอ', 'as the listing asks'))}</dd>` : ''}

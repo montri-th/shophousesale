@@ -1,7 +1,7 @@
 {
- "artifact": "CityMETER Shophouse for Sale — 3D map of the asking price per unit (คูหา) of shophouse listings for sale in Thailand: price tags by province, district and listing, the building row each listing is tied to, the date of its evidence, its status in the research sheet and its source link",
- "productVersion": "0.2.7",
- "updatedOn": "2026-12-26",
+ "artifact": "CityMETER Shophouse for Sale — 3D map of the asking price per unit (คูหา) of shophouse listings for sale in Thailand: price tags by province, district and listing, the building row each listing is tied to, the date of its evidence, how far it was checked, and its source site named right under the price with a button to the listing’s own page",
+ "productVersion": "0.3.0",
+ "updatedOn": "2026-12-30",
  "ldsVersion": "0.9.7",
  "release": "v0.9.7-owner.1",
  "revision": "standalone-0.9.7-r1",
@@ -21,13 +21,13 @@
   "applied": "assets/theme.css — foundation pairs, semantic states, map roles, dataState (noData, zero), categorical series 1–10 (landometer-series-10-v8 soft fill + ink), count classes, basemap-only tokens; the sibling’s bytes",
   "analytical": "js/scales.js — price (default) for the asking price per unit and an area's median, count for listings; exact 41-sample LUTs; identical HEX on both themes. Price: one fixed ramp for the whole file (rank of every counted price → sample; a value between two prices takes a sample between theirs), so one price has one colour on areas, marks, tags, lists and the chart; ticks at the lowest, the median and the highest price; direction in neutral words (ต่ำ · สูง). Areas: measured from one price up, dashed outline below 5 listings, solid from there (drawn just inside the area in the ink that reads on its colour); no_data hatch for listings without a price per unit; out_of_scope bare where the dataset holds no listing",
   "categorical": "js/cues.js — the date of the evidence → shape and series (live 1 circle, fresh 2 square, older 9 dash); on the price measure the shape stays and the colour is the price; no star",
-  "unverifiedPosition": "a point the research sheet has not verified is the same cue as an open outline until the map ties the listing to a building: a shape, never another colour, never an opacity on a data colour; labelled “ตำแหน่งยังไม่ยืนยัน / position not verified”",
-  "status": "no status pills: the status of a listing in the research sheet (passes the count rule · waits, with the reason · duplicate) is a filter, a bar list and a chip, said in words",
+  "unverifiedPosition": "a point that is not verified is the same cue as an open outline until the map ties the listing to a building: a shape, never another colour, never an opacity on a data colour; labelled “ตำแหน่งยังไม่ยืนยัน / position not verified”",
+  "status": "no status pills: how far a listing was checked (checked · waits, with the reason · duplicate) is a filter, a bar list and a chip, said in words",
   "parity": "scripts/check-lds-parity.mjs against the LDS base file (count and price, light and dark records; theme tokens; cue order): handoff/VERIFICATION.md",
   "notDistributed": "full LDS library, the Location Intelligence Profile, other analytical families",
   "building": "the building row a listing is tied to is drawn in the family’s selected-building colour (LDS map.activeLayer), outline map.selectedStroke: context, not a data scale"
  },
- "firstScreen": "the country framed to the provinces that hold listings, a price tag on each province with a price (name · price · จาก N) standing beside the coloured province with a short line to it, or the bare figure on the province where there is no room for a tag; the finding: median asking price per unit, the values the middle half lies between, from how many listings in how many provinces, the lowest and the highest area among those with three prices or more (said so) when there are two, what the median leaves out, then both numbers of the register; no headline, finding or meta description reads as a market price or a number of shophouses on the market; computed per selection, never a UI constant",
+ "firstScreen": "the country framed to the provinces that hold listings, a price tag on each province with a price (name · price · จาก N) standing beside the coloured province with a short line to it, or the bare figure on the province where there is no room for a tag; the finding: median asking price per unit, the values the middle half lies between, from how many listings in how many provinces, the lowest and the highest area among those with three prices or more (said so) when there are two, what the median leaves out, then the listings collected and how many were checked; no headline, finding or meta description reads as a market price or a number of shophouses on the market; computed per selection, never a UI constant",
  "countingUnit": "measure switch: the asking price per unit (THB per unit, default; a median from one listing up, always with its n) or listings (ประกาศ; one row of the register, never a building); an amount for unknown units stays whole and is in no median; a duplicate is shown under the listing it repeats and is in no total",
  "comparison": "a province, a district or a listing beside its province and the country: median, lowest–highest and number of listings on the axis of the chart, then one sentence on what the difference means for a budget, labelled “ข้ออนุมาน / Inference”; silent below two prices on either side (js/price-compare.js)",
  "focusAndQuiet": {

@@ -312,7 +312,7 @@ function syncList() {
   const rows = detailRows(), b = currentBuilding();
   $('result-count').textContent = num(rows.length);
   $('results-title').textContent = b ? T('ประกาศที่ผูกกับแนวอาคารนี้', 'Listings tied to this building row')
-    : values().cohort ? T(`${cohortNoun(values().cohort)} ตามตัวกรอง`, `${cap(cohortNoun(values().cohort))} in the selection`) : T('รายการในทะเบียนวิจัย ตามตัวกรอง', 'Listings in the research register, in the selection');
+    : values().cohort ? T(`${cohortNoun(values().cohort)} ตามตัวกรอง`, `${cap(cohortNoun(values().cohort))} in the selection`) : T('ประกาศตามตัวกรอง', 'Listings in the selection');
   const sig = rows.map(r => r.id).join(',');
   if (syncList.sig !== sig) state.page = 0;
   syncList.sig = sig;
@@ -410,7 +410,7 @@ function panelCtx() {
     // What the count of a view is: every listing shown (the default), or the sheet's own count rule.
     countRule, countNote: !f.cohort ? T(meta.show?.th || '', meta.show?.en || '') : f.cohort === 'listed' ? countRule : '',
     passing: state.scopeRows.reduce((n, r) => n + (r.cohort === 'listed' ? 1 : 0), 0),
-    checkMix: state.checkMix, reasons: state.data.reviewReasons,
+    checkMix: state.checkMix, reasons: state.data.reviewReasons, sources: state.data.sources,
     reasonLabel: id => state.data.reviewReasons.find(x => x.id === id)?.label || id};
 }
 /* ---------- the area's context over time (js/trend-view.js) ---------- */
@@ -557,7 +557,7 @@ function renderMapAha(insight) {
   if (!values().cohort) {
     // The default view: both numbers first (the register's listings · those that pass the sheet's count rule), then where.
     const passing = state.scopeRows.reduce((k, r) => k + (r.cohort === 'listed' ? 1 : 0), 0);
-    el.innerHTML = `<div>${crumb}<h2><span class="nowrap">${num(insight.total)} ${esc(REGISTER_NOUN())}</span> · <span class="nowrap">${num(passing)} ${esc(T('ผ่านเกณฑ์นับของชีต', `${plural(passing, 'passes', 'pass')} the sheet’s count rule`))}</span></h2><p><span class="nowrap">${num(insight.value)} ${esc(T(`จาก ${num(insight.total)}`, `of ${num(insight.total)}`))}</span> ${esc(T('อยู่ใน', `${plural(insight.value, 'is', 'are')} in`))} ${where}${n > 1 ? ` · ${names}` : `${T(' ', ', ')}${esc(home)}`}</p></div>${action}`;
+    el.innerHTML = `<div>${crumb}<h2><span class="nowrap">${num(insight.total)} ${esc(REGISTER_NOUN())}</span> · <span class="nowrap">${esc(T(`ตรวจแล้ว ${num(passing)}`, `${num(passing)} checked`))}</span></h2><p><span class="nowrap">${num(insight.value)} ${esc(T(`จาก ${num(insight.total)}`, `of ${num(insight.total)}`))}</span> ${esc(T('อยู่ใน', `${plural(insight.value, 'is', 'are')} in`))} ${where}${n > 1 ? ` · ${names}` : `${T(' ', ', ')}${esc(home)}`}</p></div>${action}`;
     return;
   }
   el.innerHTML = `<div>${crumb}<h2><span class="nowrap">${num(insight.value)} ${esc(T(`จาก ${num(insight.total)}`, `of ${num(insight.total)}`))}</span> ${esc(T(`${noun} อยู่ใน`, `${noun} ${plural(insight.value, 'is', 'are')} in`))} ${where}</h2><p>${n > 1 ? names : esc(home)}</p></div>${action}`;
@@ -1110,7 +1110,7 @@ function sizeKeyHTML() {
 function fillHelpRights() {
   const el = $('help-rights'), rights = state.data?.meta?.rights;
   const words = T(rights?.th || '', rights?.en || '');
-  if (el && words) el.textContent = `${words} · ${T('ไม่มีรูป ข้อความประกาศ หรือข้อมูลติดต่อ', 'Never a photograph, the listing’s own text or a contact.')}`;
+  if (el && words) el.textContent = `${words} · ${T('หน้านี้ไม่คัดลอกรูป ข้อความ หรือข้อมูลติดต่อจากประกาศ', 'No photograph, text or contact is copied from a listing.')}`;
 }
 /** The key of a point the sheet has not verified: the same mark as an open outline. */
 function hollowKeyHTML() {
@@ -2105,7 +2105,7 @@ function setOptions(id, items) {
 
 /** The words of the status filter: the sheet's own status (passes its count rule · waits) and each reason. */
 function cohortLabels() {
-  const out = {listed: T('ผ่านเกณฑ์นับของชีต', 'Pass the sheet’s count rule'), review: T('รอตรวจ ทั้งหมด', 'Waiting for a check, all')};
+  const out = {listed: T('ตรวจแล้ว', 'Checked'), review: T('รอตรวจ ทั้งหมด', 'Waiting for a check, all')};
   for (const x of state.data.reviewReasons) out[`review:${x.id}`] = x.label;
   return out;
 }
@@ -2128,7 +2128,7 @@ function refreshOptionCounts() {
     if (r.size) sizes.set(r.size, (sizes.get(r.size) || 0) + 1);
   }
   const labels = cohortLabels();
-  $('cohort').options[0].textContent = T(`ทุกรายการในทะเบียนวิจัย (${num(every)})`, `Every listing in the register (${num(every)})`);
+  $('cohort').options[0].textContent = T(`ทุกประกาศ (${num(every)})`, `Every listing (${num(every)})`);
   setOptions('cohort', COHORTS.filter(v => v === 'listed' || v === 'review' || reasons.get(v.slice(7)))
     .map(v => [v, `${labels[v]} (${num(v === 'listed' ? listed : v === 'review' ? review : reasons.get(v.slice(7)))})`]));
   setOptions('group', state.data.groups.map(g => [g.id, `${g.label} (${num(groups.get(g.id) || 0)})`]));

@@ -895,6 +895,14 @@ td.num, th.num { text-align: right; }
 .listing-made { font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
 .listing-when { display: flex; align-items: center; gap: 5px; font-size: 13px; color: var(--text-primary); }
 .listing-when .pictogram { width: 16px; height: 16px; font-size: 16px; vertical-align: 0; }
+/* The source of a listing, right under its price: its name first, then the way to the listing's own page. */
+.listing-credit { display: grid; gap: 3px; margin-top: 8px; padding: 12px 14px; border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); }
+.listing-credit .eyebrow { margin: 0; }
+.credit-name { font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--text-primary); overflow-wrap: anywhere; }
+.listing-credit .btn { justify-self: start; min-height: 40px; margin-top: 6px; padding: 8px 14px; font-size: 13px; text-decoration: none; white-space: normal; }
+.site-link { color: inherit; text-decoration: underline; text-decoration-color: var(--border-strong, currentColor); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.site-link:hover { text-decoration-color: currentColor; }
+.refer-line { margin-top: 8px; }
 
 /* A price against its surroundings: three figures a level, its range on one axis, then what the difference means. */
 .price-compare { margin-top: 12px; }

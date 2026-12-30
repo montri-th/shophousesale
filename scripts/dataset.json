@@ -156,10 +156,10 @@
    "shortEn": "Sign in street imagery"
   },
   "needs_check": {
-   "th": "รอตรวจ: ยังไม่ผ่านด่านของชุดข้อมูล",
-   "en": "Waiting for a check: has not passed the dataset’s gates yet",
-   "short": "ยังไม่ผ่านด่าน",
-   "shortEn": "Gates not passed yet"
+   "th": "รอตรวจ: ยังขาดบางอย่าง เช่น ตำแหน่งถนนหรือประเภทอาคาร",
+   "en": "Waiting for a check: something is still missing, such as the street or the type of building",
+   "short": "ยังขาดบางอย่าง",
+   "shortEn": "Something missing"
   }
  },
  "rights": {
@@ -172,45 +172,11 @@
   ],
   "withheld": [
    "no"
-  ]
- },
- "portals": [
-  "Hipflat",
-  "NaYoo",
-  "SengBiz",
-  "Mark8",
-  "ZmyHome",
-  "10property",
-  "Thaihometown",
-  "Teedin108",
-  "Teedin2",
-  "ThaiTopProperty",
-  "Propertydit",
-  "9teedin",
-  "DotProperty",
-  "Baania",
-  "PropertyHub",
-  "FazWaz",
-  "Meezub"
- ],
- "portalHosts": {
-  "teedin108.com": "Teedin108",
-  "nayoo.co": "NaYoo",
-  "thaihometown.com": "Thaihometown",
-  "zmyhome.com": "ZmyHome",
-  "propertydit.com": "Propertydit",
-  "9teedin.com": "9teedin",
-  "dotproperty.co.th": "DotProperty",
-  "hipflat.co.th": "Hipflat",
-  "sengbiz.com": "SengBiz",
-  "mark8.co": "Mark8",
-  "10property.com": "10property",
-  "teedin2.com": "Teedin2",
-  "thaitopproperty.com": "ThaiTopProperty",
-  "baania.com": "Baania",
-  "propertyhub.in.th": "PropertyHub",
-  "fazwaz.co.th": "FazWaz",
-  "meezub.com": "Meezub"
+  ],
+  "readColumn": "permission_basis",
+  "readMark": "^ตรวจ (\\d{4}-\\d{2}-\\d{2})",
+  "unreadableMark": "เปิดไม่ได้",
+  "noteColumn": "terms_note"
  },
  "point": {
   "basis": [
@@ -298,7 +264,9 @@
   "ตึกแถว": "rowhouse",
   "พื้นที่ค้าปลีก": "retail_space",
   "อาคารลักษณะตึกแถว (ต้องยืนยันใช้เชิงพาณิชย์ได้)": "unconfirmed",
-  "อาคารพาณิชย์ (รอยืนยัน)": "unconfirmed"
+  "อาคารพาณิชย์ (รอยืนยัน)": "unconfirmed",
+  "ตึกแถวใช้เป็นสำนักงาน": "rowhouse",
+  "รอทวนประเภท": "unconfirmed"
  },
  "kindWords": {
   "shophouse": {
@@ -335,9 +303,9 @@
   },
   {
    "id": "older",
-   "th": "ประกาศเก่า (เกิน 12 เดือน หรือชีตบันทึกว่าเก่า)",
+   "th": "ประกาศเก่า (เกิน 12 เดือน)",
    "short": "ประกาศเก่า",
-   "en": "Older listing (over 12 months, or older in the sheet)",
+   "en": "Older listing (over 12 months)",
    "shortEn": "Older"
   }
  ],
@@ -351,16 +319,16 @@
  "priceFewN": 5,
  "unitRow": "one listing of 01_LISTINGS: an advertisement for sale seen on a listing site, or a sign seen on a building in street imagery, on the day it was checked — never a building, a unit, a vacancy or a transaction",
  "unitPrice": "sale_price_thb ÷ the units it is asked for: the price a listing asks, baht per unit (one shophouse bay) — not a sale price and not a valuation",
- "countRuleTh": "เกณฑ์นับของชีตวิจัย: รายการที่ชีตให้สถานะ verified คือผ่านด่านของชุดข้อมูล G1–G5 ตามหลักฐาน · ชีตชุดขายอ้างเลขด่านโดยไม่ได้เขียนรายการด่านไว้ รายการนี้อ่านจากทะเบียนชุดให้เช่าที่เป็นคู่กัน (ประเภทอาคาร · หน้าประกาศยังแสดง · ตำแหน่งระดับถนนขึ้นไป · ราคาที่ขอ · มีหน้าของตัวเอง) · ประกาศซ้ำของอาคารเดียวกันที่ชีตผูกกลุ่มไว้นับครั้งเดียว",
- "countRuleEn": "The sheet’s count rule: a listing the research sheet marks verified passes the dataset’s gates G1–G5 on the evidence. The sale sheet cites the gates by number without writing them out; the list is read from the rental register it is paired with (a building of the type · the page still showing · a position at street level or better · an asking amount · a page of its own). Duplicate listings of one building that the sheet groups count once.",
- "showRuleTh": "หน้าเว็บแสดงทุกรายการของทะเบียนวิจัยที่ระบุจังหวัดและแหล่งให้แสดงได้ ทั้งที่ผ่านเกณฑ์นับของชีตและที่ยังรอตรวจ พร้อมสถานะของแต่ละรายการตามชีต · ประกาศซ้ำของอาคารเดียวกันแสดงใต้รายการหลักและไม่นับซ้ำ · ประกาศที่ชีตบันทึกว่าหน้าต้นทางถูกลบแล้วไม่แสดงและไม่นับ · ตามที่เจ้าของขอ",
- "showRuleEn": "The page shows every listing of the research register that names a province and whose source may be shown — those that pass the sheet’s count rule and those that still wait for a check — each with its status as the sheet states it. A second listing of the same building is shown under the first and never counted twice. A listing whose page the sheet records as gone is neither shown nor counted. At the owner’s request.",
- "rightsRuleTh": "ข้อเท็จจริงจากประกาศแสดงเฉพาะแหล่งที่ชีตวิจัยบันทึกว่าเผยแพร่ได้ (yes) · แหล่งที่ยังไม่ได้ตรวจสิทธิ์ (unclear) แสดงแค่ที่นับ วันที่ตรวจ และลิงก์ต้นทาง · รายการจากแหล่งที่บันทึกว่าไม่ให้ใช้ภายนอก (no) ไม่อยู่ในไฟล์",
- "rightsRuleEn": "Facts from a listing show only for sources the research sheet records as publishable (yes); a source whose right is not checked yet (unclear) shows where it is counted, the day it was checked and its link; a listing from a source recorded as not allowing outside use (no) is not in the file",
- "rightsOverrideTh": "ชีตวิจัยยังบันทึกสิทธิ์เผยแพร่ของแหล่งเหล่านี้ว่า “ยังไม่ได้ตรวจ” (unclear) ยังไม่มีแหล่งใดที่ชีตบันทึกว่าเผยแพร่ได้ · หน้าเว็บแสดงข้อเท็จจริงและจุดของประกาศจากแหล่งที่ยังไม่ได้ตรวจตามที่เจ้าของขอ ไม่ใช่เพราะแหล่งอนุญาตแล้ว · รายการจากแหล่งที่ชีตบันทึกว่าไม่ให้ใช้ภายนอก (no) ไม่อยู่ในไฟล์",
- "rightsOverrideEn": "The research sheet still records the right to publish from these sources as “not checked yet” (unclear); it records no source as publishable. The page shows the facts and the point of listings from the unchecked sources at the owner’s request, not because a source has given permission. A listing from a source the sheet records as not allowing outside use (no) is not in the file.",
- "rightsOverrideSomeTh": "ชีตวิจัยบันทึกว่าเผยแพร่ได้ (yes) {yes} รายการ และยังไม่ได้ตรวจสิทธิ์เผยแพร่ของแหล่ง (unclear) {unclear} รายการ · หน้าเว็บแสดงข้อเท็จจริงและจุดของประกาศจากแหล่งที่ยังไม่ได้ตรวจตามที่เจ้าของขอ ไม่ใช่เพราะแหล่งอนุญาตแล้ว · รายการจากแหล่งที่ชีตบันทึกว่าไม่ให้ใช้ภายนอก (no) ไม่อยู่ในไฟล์",
- "rightsOverrideSomeEn": "The research sheet records the right to publish as given (yes) for {yes} listings and as “not checked yet” (unclear) for {unclear}. The page shows the facts and the point of listings from the unchecked sources at the owner’s request, not because a source has given permission. A listing from a source the sheet records as not allowing outside use (no) is not in the file.",
+ "countRuleTh": "“ตรวจแล้ว” = ทีมวิจัยเปิดหน้าประกาศแล้วพบครบห้าอย่าง: เป็นอาคารพาณิชย์หรือตึกแถวประกาศขาย · หน้าประกาศยังแสดง · บอกราคา · รู้ตำแหน่งถึงระดับถนน · มีหน้าของตัวเอง · ไม่ได้แปลว่าคุยกับเจ้าของแล้วหรือยืนยันว่ายังว่าง",
+ "countRuleEn": "“Checked” = the research team opened the listing’s page and found five things: a shophouse or row shophouse for sale · the page still showing · a price · a position at street level or better · a page of its own. It does not mean the owner was asked, or that the building is still free.",
+ "showRuleTh": "หน้านี้แสดงทุกประกาศที่เก็บได้จากเว็บที่ไม่พบข้อห้ามใช้ข้อมูล ทั้งที่ตรวจแล้วและที่รอตรวจ พร้อมบอกว่าตรวจแล้วแค่ไหน · ประกาศซ้ำของอาคารเดียวกันอยู่ใต้ประกาศหลักและไม่นับซ้ำ · ประกาศที่หน้าต้นทางถูกลบแล้วไม่แสดงและไม่นับ",
+ "showRuleEn": "The page shows every listing collected from sites whose terms hold no ban on using listing data — checked ones and those that still wait for a check — each saying how far it was checked. A second listing of the same building stands under the first and is never counted twice. A listing whose source page is gone is neither shown nor counted.",
+ "rightsRuleTh": "แสดงข้อเท็จจริงของประกาศเฉพาะเว็บที่ให้อนุญาตแล้ว เว็บที่ยังไม่ได้ขอ แสดงแค่ที่นับ วันที่ตรวจ และลิงก์ต้นทาง · เว็บที่กำหนดให้ขออนุญาตก่อนหรือห้ามรวบรวมข้อมูล หน้านี้ไม่ใช้ประกาศของเขาเลย มีแค่ลิงก์ไปเว็บ",
+ "rightsRuleEn": "The facts of a listing show only for sites that have given permission; a site that has not been asked shows where its listing is counted, the day it was checked and its link. Listings from sites that require permission first, or forbid collecting, are not used at all: the page only links to those sites.",
+ "rightsOverrideTh": "แสดงเฉพาะประกาศจากเว็บที่เปิดอ่านเงื่อนไขแล้วไม่พบข้อห้ามใช้ข้อมูลประกาศ ยังไม่มีเว็บใดให้อนุญาตเป็นลายลักษณ์อักษร · ทุกประกาศบอกชื่อเว็บและมีทางกลับไปหน้าต้นทาง · เว็บที่กำหนดให้ขออนุญาตก่อนหรือห้ามรวบรวมข้อมูล หน้านี้ไม่ใช้ประกาศของเขาเลย มีแค่ลิงก์ไปเว็บ",
+ "rightsOverrideEn": "Only listings from sites whose terms were read and hold no ban on using listing data are shown; no site has given written permission. Every listing names its site and leads back to the source. Listings from sites that require permission first, or forbid collecting, are not used at all: the page only links to those sites.",
+ "rightsOverrideSomeTh": "แสดงเฉพาะประกาศจากเว็บที่ให้อนุญาตแล้ว ({yes} ประกาศ) หรือเปิดอ่านเงื่อนไขแล้วไม่พบข้อห้ามใช้ข้อมูลประกาศ ({unclear} ประกาศ) · ทุกประกาศบอกชื่อเว็บและมีทางกลับไปหน้าต้นทาง · เว็บที่กำหนดให้ขออนุญาตก่อนหรือห้ามรวบรวมข้อมูล หน้านี้ไม่ใช้ประกาศของเขาเลย มีแค่ลิงก์ไปเว็บ",
+ "rightsOverrideSomeEn": "Only listings from sites that have given permission ({yes} listings), or whose terms were read and hold no ban on using listing data ({unclear}), are shown. Every listing names its site and leads back to the source. Listings from sites that require permission first, or forbid collecting, are not used at all: the page only links to those sites.",
  "pointRuleTh": "ปักทุกจุดที่ชีตวิจัยบันทึกให้ประกาศเมื่อจุดอยู่ในจังหวัดของรายการ (คลาดได้ 2 กม. ที่เส้นเขต) · หมุดของประกาศ = จุดระดับหมุดจากแผนที่ของประกาศหรือจากการตรวจของทีมวิจัย · จุดกล้องของภาพถนนที่เห็นป้าย ปักด้วยสัญลักษณ์โปร่งพร้อมป้าย “ตำแหน่งยังไม่ยืนยัน” จนกว่าหน้าเว็บจะพบอาคารที่กล้องหันหา · อาคารที่พบยังไม่ยืนยันเลขที่ · จุดระดับถนน จุดที่ประมาณจากชื่อถนนหรือสถานที่ใกล้เคียงที่ประกาศระบุ และจุดที่บันทึกละเอียดไม่เกินทศนิยม 3 ตำแหน่ง (ราว 100 เมตร) ปักด้วยสัญลักษณ์โปร่งพร้อมป้าย “ตำแหน่งโดยประมาณ” บอกเพียงว่าควรมองหาแถวไหน จึงไม่ผูกกับอาคารใด · จุดระดับย่านเป็นจุดอ้างอิงของพื้นที่ ไม่ปัก",
  "pointRuleEn": "Every point the research sheet records for a listing is drawn when it lies in the listing’s province (2 km of tolerance at a border). The listing’s pin = a point at pin level from the listing’s own map or from the research team’s check. The camera position of the street image that shows the sign is drawn hollow with the label “position not verified” until the page finds the building the camera faces; the house number of a building found this way is not confirmed. A point at road level, a point estimated from the road or a nearby place the listing names, and a point recorded with three decimals or fewer (about 100 m) are drawn hollow with the label “approximate position”: they say where to look, so they are tied to no building. A point at area level is the reference of an area and is not drawn.",
  "excludedFields": [
@@ -396,19 +364,283 @@
   "the private contact files"
  ],
  "limits": [
-  "The listings were collected for a first round of towns, not for the whole country: a district without a listing here was not found to be empty, and no number on the page is the number of shophouses on the market.",
+  "The listings come from the sites the research team could read, not from the whole market: a district without a listing here was not found to be empty, and no number on the page is the number of shophouses on the market.",
   "A listing is what a page or a sign showed on the day it was checked; nobody confirmed with the seller that the building is still for sale.",
   "Price per unit is the price a listing asks divided by the units it is asked for, on the day it was seen: not a sale price and not a valuation. The number of units is the listing’s own where it states one, else its frontage ÷ 4 metres; a listing with neither is in no median. A median stands on as few as one listing: its number is always beside it.",
-  "Most listings still wait for a check: only the listings that pass the sheet’s count rule were checked against its gates. The others are shown with their status, at the owner’s request.",
+  "A listing marked checked was checked on its page, not with its owner. The others still miss something, such as the street or the type of building, and say so.",
   {
-   "override": "The research sheet records the right to publish from every source shown here as not checked yet; the facts are shown at the owner’s request, not because a source gave permission. Listings from sources that do not allow outside use are not shown.",
-   "overrideSome": "The research sheet has not yet checked the right to publish from {unclear} of the listings shown here ({yes} come from sources it records as publishable); their facts are shown at the owner’s request, not because a source gave permission. Listings from sources that do not allow outside use are not shown.",
-   "gate": "The research sheet has not yet checked the right to publish from every source: a listing of an unchecked source shows only where it is counted, its status, the day it was checked and its link. Listings from sources that do not allow outside use are not shown."
+   "override": "The sites shown here have given no written permission; their terms were read and no ban on using listing data was found. Every listing names its site and leads back to it. Listings from sites that require permission first, or forbid collecting, are not used.",
+   "overrideSome": "{yes} of the listings shown here come from sites that have given permission; for the other {unclear}, the terms of the site were read and no ban on using listing data was found. Listings from sites that require permission first, or forbid collecting, are not used.",
+   "gate": "A site that has not been asked for permission shows only where its listing is counted, its status, the day it was checked and its link. Listings from sites that require permission first, or forbid collecting, are not used."
   },
   "A hollow mark is a position the sheet has not verified: a point at road level, or the camera position of the street image that shows a sign. The building the page finds from the camera’s heading, or beside a point, is a reading of the map: its house number is not confirmed, and one building row holds many units."
  ],
  "unitPriceRuleTh": "ราคาต่อคูหา = ราคาที่ประกาศขอ ÷ จำนวนคูหา · ใช้จำนวนคูหาที่ประกาศระบุก่อน หรือที่ทีมวิจัยนับจากภาพอาคาร ถ้าไม่มีใช้หน้ากว้าง ÷ 4 เมตร ปัดเป็นจำนวนเต็ม (อย่างน้อย 1) ตามกติกาของชีตวิจัย · ถ้าไม่มีทั้งสองอย่าง แสดงราคาทั้งประกาศและไม่นำไปคิดค่ากลาง",
  "unitPriceRuleEn": "Price per unit = the price a listing asks ÷ the number of units (one shophouse bay each). The units the listing states come first, or those the research team counted in a photograph of the building; without them, its frontage ÷ 4 metres, rounded to a whole number (at least 1), as the research sheet does. With neither, the listing keeps its whole amount and is in no median.",
  "evidenceRuleTh": "วันที่ของรายการ = หลักฐานที่มีวันที่ใหม่ที่สุด: วันลงประกาศ วันแก้ประกาศ หรือเดือนของภาพถนนที่เห็นป้าย · ถ้าไม่มี ใช้วันที่ทีมวิจัยเห็นว่าประกาศยังแสดงอยู่ · “ไม่เกิน 12 เดือน” นับถอยจากวันที่อ่านชีต",
- "evidenceRuleEn": "The date of a listing = its newest dated evidence: the day it was listed, the day it was updated, or the month of the street image that shows the sign. Without one, the day the research team saw it still showing. “Within 12 months” counts back from the day the sheet was read."
+ "evidenceRuleEn": "The date of a listing = its newest dated evidence: the day it was listed, the day it was updated, or the month of the street image that shows the sign. Without one, the day the research team saw it still showing. “Within 12 months” counts back from the day the sheet was read.",
+ "sites": [
+  {
+   "name": "Meezub",
+   "host": "meezub.com",
+   "url": "https://www.meezub.com/"
+  },
+  {
+   "name": "Teedin108",
+   "host": "teedin108.com",
+   "url": "https://www.teedin108.com/"
+  },
+  {
+   "name": "ZmyHome",
+   "host": "zmyhome.com",
+   "url": "https://zmyhome.com/"
+  },
+  {
+   "name": "ENNXO",
+   "host": "ennxo.com",
+   "url": "https://www.ennxo.com/"
+  },
+  {
+   "name": "OnlineOops",
+   "host": "market.onlineoops.com",
+   "url": "https://market.onlineoops.com/"
+  },
+  {
+   "name": "HomeLand4Rent",
+   "host": "homeland4rent.com",
+   "url": "https://www.homeland4rent.com/"
+  },
+  {
+   "name": "Teedin2",
+   "host": "teedin2.com",
+   "url": "https://www.teedin2.com/"
+  },
+  {
+   "name": "Thaihometown",
+   "host": "thaihometown.com",
+   "url": "https://www.thaihometown.com/"
+  },
+  {
+   "name": "SengBiz",
+   "host": "sengbiz.com",
+   "url": "https://sengbiz.com/"
+  },
+  {
+   "name": "Mark8",
+   "host": "mark8.co",
+   "url": "https://mark8.co/"
+  },
+  {
+   "name": "ThaiTopProperty",
+   "host": "thaitopproperty.com",
+   "url": "https://thaitopproperty.com/"
+  },
+  {
+   "name": "Propertydit",
+   "host": "propertydit.com",
+   "url": "https://www.propertydit.com/"
+  },
+  {
+   "name": "10property",
+   "host": "10property.com",
+   "url": "https://www.10property.com/"
+  },
+  {
+   "name": "AnnichsaGroup",
+   "host": "annichsagroup.co.th",
+   "url": "https://annichsagroup.co.th/"
+  },
+  {
+   "name": "Ocean Life",
+   "host": "ocean.co.th",
+   "url": "https://www.ocean.co.th/"
+  },
+  {
+   "name": "Hotels1000",
+   "host": "hotels1000.com",
+   "url": "https://www.hotels1000.com/"
+  },
+  {
+   "name": "Plakard",
+   "host": "plakard.com",
+   "url": "https://www.plakard.com/"
+  },
+  {
+   "name": "Propso",
+   "host": "propso.com",
+   "url": "https://www.propso.com/"
+  },
+  {
+   "name": "HOMEDAY",
+   "host": "homeday.co.th",
+   "url": "https://homeday.co.th/"
+  },
+  {
+   "name": "Proview Living",
+   "host": "proviewliving.com",
+   "url": "https://proviewliving.com/"
+  },
+  {
+   "name": "FRANZBIZ",
+   "host": "franzbiz.com",
+   "url": "https://franzbiz.com/"
+  },
+  {
+   "name": "ThaiFranchiseCenter",
+   "host": "thaifranchisecenter.com",
+   "url": "https://thaifranchisecenter.com/"
+  },
+  {
+   "name": "BaanFinder",
+   "host": "baanfinder.com",
+   "url": "https://www.baanfinder.com/"
+  },
+  {
+   "name": "Thai Property Investor",
+   "host": "thaipropertyinvestor.net",
+   "url": "https://www.thaipropertyinvestor.net/"
+  },
+  {
+   "name": "Central Home Property",
+   "host": "centralhome.co.th",
+   "url": "https://www.centralhome.co.th/"
+  },
+  {
+   "name": "HL Asset",
+   "host": "hlasset.co.th",
+   "url": "https://www.hlasset.co.th/"
+  },
+  {
+   "name": "Tperty",
+   "host": "tperty.com",
+   "url": "https://www.tperty.com/"
+  },
+  {
+   "name": "Krungsri Property",
+   "host": "krungsriproperty.com",
+   "url": "https://www.krungsriproperty.com/"
+  },
+  {
+   "name": "DD Asset",
+   "host": "ddasset.co.th",
+   "url": "https://ddasset.co.th/"
+  },
+  {
+   "name": "IAM",
+   "host": "iam-asset.co.th",
+   "url": "https://iam-asset.co.th/"
+  },
+  {
+   "name": "Greatest Property",
+   "host": "greatestproperty.co.th",
+   "url": "https://greatestproperty.co.th/"
+  },
+  {
+   "name": "iBank",
+   "host": "ibank.co.th",
+   "url": "https://www.ibank.co.th/"
+  },
+  {
+   "name": "Krungthai NPA",
+   "host": "npa.krungthai.com",
+   "url": "https://npa.krungthai.com/"
+  },
+  {
+   "name": "GHB Home Center",
+   "host": "ghbhomecenter.com",
+   "url": "https://www.ghbhomecenter.com/"
+  }
+ ],
+ "siteNames": {
+  "KTB": "Krungthai NPA",
+  "GHB": "GHB Home Center"
+ },
+ "refer": [
+  {
+   "name": "FazWaz",
+   "host": "fazwaz.co.th",
+   "url": "https://www.fazwaz.co.th/"
+  },
+  {
+   "name": "DotProperty",
+   "host": "dotproperty.co.th",
+   "url": "https://www.dotproperty.co.th/"
+  },
+  {
+   "name": "Hipflat",
+   "host": "hipflat.co.th",
+   "url": "https://www.hipflat.co.th/"
+  },
+  {
+   "name": "PropertyHub",
+   "host": "propertyhub.in.th",
+   "url": "https://propertyhub.in.th/"
+  },
+  {
+   "name": "LivingInsider",
+   "host": "livinginsider.com",
+   "url": "https://www.livinginsider.com/"
+  },
+  {
+   "name": "DDproperty",
+   "host": "ddproperty.com",
+   "url": "https://www.ddproperty.com/"
+  },
+  {
+   "name": "Kaidee",
+   "host": "kaidee.com",
+   "url": "https://www.kaidee.com/"
+  },
+  {
+   "name": "Baania",
+   "host": "baania.com",
+   "url": "https://www.baania.com/"
+  },
+  {
+   "name": "NaYoo",
+   "host": "nayoo.co",
+   "url": "https://nayoo.co/"
+  },
+  {
+   "name": "9teedin",
+   "host": "9teedin.com",
+   "url": "https://www.9teedin.com/"
+  },
+  {
+   "name": "ตลาดนัดบ้านมือสอง",
+   "host": "taladnudbaan.com",
+   "url": "https://www.taladnudbaan.com/",
+   "nameEn": "Taladnudbaan"
+  },
+  {
+   "name": "Home.co.th",
+   "host": "home.co.th",
+   "url": "https://www.home.co.th/"
+  },
+  {
+   "name": "TeedinThailand",
+   "host": "teedinthailand.com",
+   "url": "https://www.teedinthailand.com/"
+  },
+  {
+   "name": "Tooktee",
+   "host": "tooktee.com",
+   "url": "https://www.tooktee.com/"
+  },
+  {
+   "name": "9asset",
+   "host": "9asset.com",
+   "url": "https://www.9asset.com/"
+  },
+  {
+   "name": "BAM",
+   "host": "bam.co.th",
+   "url": "https://www.bam.co.th/"
+  },
+  {
+   "name": "SAM",
+   "host": "sam.or.th",
+   "url": "https://www.sam.or.th/"
+  }
+ ]
 }

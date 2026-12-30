@@ -48,7 +48,7 @@ test('one cache tag on every entry file and every module in the import map', () 
 
 test('one product version and one identity across package.json, design intent, the brief, the page and the scripts', () => {
   const pkg = readJSON('package.json'), brief = readJSON('handoff/product-brief.json'), intent = readJSON('design-intent.json');
-  assert.equal(pkg.version, '0.2.7');
+  assert.equal(pkg.version, '0.3.0');
   for (const doc of [brief, intent]) assert.equal(doc.productVersion, pkg.version);
   assert.equal(brief.productId, pkg.name);
   assert.match(pkg.name, /^citymeter-shophouse-(rent|sale)$/);
@@ -90,7 +90,8 @@ test('the documents carry the figures of the data: scripts/build-docs.mjs finds 
 
 test('the first screen never reads as a market price or a number of shophouses on the market', () => {
   const description = html.match(/<meta name="description" content="([^"]*)"/)[1];
-  assert.match(description, /ทะเบียนวิจัย/);
+  assert.match(description, /บนเว็บประกาศ/, 'where the listings are from');
+  assert.match(description, /มีทางกลับไปเว็บต้นทาง/, 'and that each leads back there');
   assert.match(description, /ต่อคูหา/, 'the price per unit leads');
   assert.match(description, /ไม่ใช่ราคาตลาด และไม่ใช่จำนวนอาคารพาณิชย์ในตลาด/);
   assert.doesNotMatch(description, /ทั่วประเทศ|ทั้งประเทศ|ทั้งหมดในประเทศ/);

@@ -1,4 +1,6 @@
-# CityMETER Shophouse for Sale 0.2.7 — verification
+# CityMETER Shophouse for Sale 0.3.0 — verification
+
+**Release 0.3.0 (2026-12-30, cache tag `20261230-r1`):** the research sheet of 30 December: 2,307 listings in 77 provinces, 1,368 of them checked, 1,216 with a price per unit. 767 rows from 9 sites that ask for permission first, or whose terms could not be read, are not in the file. Every listing seen on a site carries the site's name and a link to its own page (2,301 of 2,317 rows; the rest are signs seen in street imagery). This demo's own tests pass (303 / 303), and the demo hub's check of a new demo passes.
 
 **Release 0.2.7 (2026-12-26, cache tag `20261226-r1`):** citymeter-shell 0.10.1: the dataset picker lists Non-bank, in Location. No data file changes. This demo's own tests pass.
 
