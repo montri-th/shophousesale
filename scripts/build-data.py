@@ -19,6 +19,7 @@ be compared. `priceUnits` and `unitsBasis` say how many and how known:
   photo_count  the research team counted the bays in a photograph of the building (the sheet's units_for_price only);
   frontage_4m  the listing states no units: its frontage ÷ 4 m, rounded to a whole number, at least 1 (the sheet's rule);
   (none)       neither is recorded: the row keeps its whole amount and carries no price per unit — one unit is never assumed.
+The number may be a fraction when the listing states one (a unit and a half): it is kept as stated, never rounded.
 The sheet's own columns win when the export has them (units_for_price, units_basis, price_per_unit_thb); a missing column or
 an empty cell is derived by the same rule. The build stops when its price per unit and the sheet's differ by more than 1 baht,
 or when the sheet has a price per unit and no amount to check it with; it names every such row.
@@ -60,8 +61,12 @@ PUBLICATION TIERS (the master's rights gate, 02_SOURCES.permission_status of the
             meta.rights.override — the master still records those sources as not checked, and the page says so.
   pointer   rights.pointer (`unclear`) when the facts tier is not widened: where the listing is counted (province,
             district), its status in the master, the day it was checked, the site and the link. Nothing the page says.
-  withheld  rights.withheld (`no`: the master records that the source does not allow outside use): the row is NOT
-            WRITTEN — no id, no place, no date. Only the number of such rows is stated (meta.counts.withheld).
+  withheld  rights.withheld (`no`: the terms of the site ask for permission first, or forbid collecting): the row is NOT
+            WRITTEN — no id, no place, no date. Only the number of such rows is stated (meta.counts.withheld). The same holds,
+            whatever the row's own source says, for a row whose link stands on the host of such a source, and for a row of a
+            site whose terms nobody has read (rights.readColumn carries no day) or could open (rights.unreadableMark).
+            `meta.refer` names those of the withheld sites that the sheet holds listings of and the config lists, with
+            their front pages: the page sends its readers there and uses nothing of theirs.
 Every row also carries `right`: what the master records for its source today (`yes` or `unclear`), whatever tier the
 build gives it — so the page can say for each listing whether the sheet has checked its source. The sentence about
 rights (meta.rights.th/en) and the limits follow the same record: `gate` (no widening), `override` (widened, and the
@@ -80,9 +85,9 @@ A ROW WITHOUT A PROVINCE, or with a value the config has no rule for, stops the 
 gives the same bytes.
 
 NEVER PUBLISHED, whatever the tier: titles, descriptions, addresses and house numbers, notes, reasons, photographs,
-names of people, agents or owners, telephone numbers, LINE ids, e-mail addresses. A source is named only when it is a
-listing portal the config lists; a site that is the advertiser's own (an agent's or an owner's) is neither named nor
-linked. A link is published only for a portal page: https, on the host the master gives for the source, with nothing in
+names of people, agents or owners, telephone numbers, LINE ids, e-mail addresses. Every site whose listing is written is
+named and linked (config `sites`: its name, host and front page); a site the config does not name stops the build. The link
+of a listing's own page is published only when it is https, on the host the master gives for the source, with nothing in
 its path that reads as a telephone number, a person, a social account or a house number — and, because a listing's own
 words are never published, only when the address of the page carries none of them: a portal that writes the listing's
 title into the address (Thai words, or a run of four words or more) gets its name without the link, unless
@@ -269,6 +274,12 @@ def host_of(url):
     return m[1].lower() if m else ''
 
 
+def site_host(url):
+    """The host of an address, http or https."""
+    m = re.match(r'^https?://([^/?#]+)', text(url))
+    return m[1].lower() if m else ''
+
+
 def same_site(host, base_host):
     strip = lambda h: h[4:] if h.startswith('www.') else h
     a, b = strip(host), strip(base_host)
@@ -374,7 +385,7 @@ def main():
         if host_of(s['base_url']) and not PRIVATE_HOSTS.search(host_of(s['base_url'])) and bare(host_of(s['base_url'])) != 'google.com':
             source_by_host[bare(host_of(s['base_url']))].append(s)
     not_stated = {w.lower() for w in cfg['notStated']}
-    portal_of = lambda site: cfg['portalHosts'].get(bare(site.lower()), site)      # the sheet writes a site by name or by host
+    portal_of = lambda site: cfg['siteNames'].get(site) or site_by_host.get(bare(site.lower()), site)      # the sheet writes a site by name or by host
     stops = defaultdict(list)                                       # what stops the build, by reason: every row is named at once
     since = year_before(args.read_on, cfg['freshMonths'])           # evidence dated before this day is older
     # 17_SV_VIEW: where the street camera stood and which way it was turned, one row per listing it was opened for.
@@ -404,7 +415,8 @@ def main():
     known_statuses = facts_statuses | pointer_statuses | withheld_statuses
     if set(args.facts_for.split(',')) - {''} - set(rights['facts']) - set(rights['pointer']):
         sys.exit('--facts-for may widen the facts tier to the statuses of rights.pointer only: a withheld source stays withheld')
-    portals = set(cfg['portals'])
+    portals = {x['name']: x for x in cfg['sites']}
+    site_by_host = {x['host']: x['name'] for x in cfg['sites']}
     point_cfg = cfg['point']
     coarse = lambda la, lo: min(decimals_of(la), decimals_of(lo)) <= point_cfg['coarse']['maxDecimals']
     kinds = cfg['kinds']
@@ -424,12 +436,28 @@ def main():
         same_host = source_by_host.get(bare(host_of(r['source_url'])), [])
         return same_host[0] if len({text(s['permission_status']) for s in same_host}) == 1 else None
 
+    # A site whose terms ask for permission first is not used through another source's row either; nor is one nobody has read.
+    withheld_hosts = {bare(site_host(s['base_url'])) for s in sources if text(s['permission_status']) in withheld_statuses} - {''}
+    on_withheld_host = lambda url: any(h == w or h.endswith('.' + w) for h in [bare(site_host(url))] if h for w in withheld_hosts)
+    read_mark, unreadable = re.compile(rights['readMark']), rights['unreadableMark']
+    def terms_read(src):
+        """The day the terms of a source's site were read ('' = never, or its pages could not be opened)."""
+        m = read_mark.match(text(src.get(rights['readColumn'])))
+        return m[1] if m and unreadable not in text(src.get(rights['noteColumn'])) else ''
+    unread = Counter()
+
     def tier_of(r):
         lid = text(r['listing_id'])
         src = source_of(r)
         perm = text(src['permission_status'])
         if perm not in known_statuses:
             sys.exit(f'{lid}: permission_status {perm!r} has no rule')
+        if text(r['found_via']) != 'street_view_sign' and perm not in withheld_statuses:
+            if on_withheld_host(r['source_url']):
+                return 'withheld', src
+            if perm in rights['pointer'] and not terms_read(src):
+                unread[bare(site_host(src['base_url'])) or text(src['source_id'])] += 1
+                return 'withheld', src
         return ('facts' if perm in facts_statuses else 'withheld' if perm in withheld_statuses else 'pointer'), src
 
     # The rows a withheld source gave are not written at all: they are counted here and nowhere else.
@@ -445,6 +473,9 @@ def main():
             removed.append(r)
         elif source_of(r):
             shown.append(r)
+    held_unread = sum(1 for r in withheld if text(source_of(r)['permission_status']) not in withheld_statuses and not on_withheld_host(r['source_url']))
+    # the withheld sites the sheet holds listings of: those the page sends its readers to
+    refer_hosts = {h for r in withheld for h in (bare(site_host(r['source_url'])), bare(site_host(source_of(r)['base_url']))) if h in withheld_hosts}
     withheld_sites = len({bare(host_of(source_of(r)['base_url'])) or text(source_of(r)['source_id']) for r in withheld})      # by the source's own address: the sheet writes one site by name in one row and by host in another
 
     # The master's duplicate groups among the rows that are shown: the first row of a group that passes the count rule
@@ -458,7 +489,7 @@ def main():
 
     measure = 'rent' if cfg['offer'] == 'rent' else 'price'
     rows, issues = [], defaultdict(list)
-    site_names, site_index = [], {}
+    site_names, site_index, site_read = [], {}, {}
     report = Counter()
     for r in shown:
         lid = text(r['listing_id'])
@@ -497,7 +528,10 @@ def main():
         if not text(r['source_id']):
             issues['sourceIdMissing'].append(lid)               # joined by the host of its link
         street = via == 'street_view_sign'
-        kind_of_site = 'street' if street else 'portal' if site in portals else 'advertiser'
+        kind_of_site = 'street' if street else 'portal'
+        if not street and site not in portals:
+            stops['a site the config does not name (config sites): every listing on the page credits its source'].append(f'{lid} ({site})')
+            continue
 
         # area: the master's own province and district names, exact
         prov = code_by_th.get(text(r['province_th']), '')
@@ -569,7 +603,8 @@ def main():
                 row['url'] = link
             else:
                 issues[f'link.{why}'].append(lid)
-        # an advertiser's own site: neither named nor linked
+        if kind_of_site == 'portal':
+            site_read[site] = max(site_read.get(site, ''), terms_read(src))
 
         # the point the master records, and what it is
         point_basis, point_source = text(r['coord_basis']), text(r['coord_source'])
@@ -663,7 +698,7 @@ def main():
             sheet_basis = text(cell(r, 'units_basis'))
             if sheet_basis not in cfg['unitsBasis']:
                 sys.exit(f'{lid}: units_basis {sheet_basis!r} has no rule')
-            for_price, basis = price_units(positive(cell(r, 'units_for_price'), 0), sheet_basis, row.get('units'), row.get('frontage'), cfg['unitsBasis'], cfg['unitFrontageM'])
+            for_price, basis = price_units(positive(cell(r, 'units_for_price'), 2), sheet_basis, row.get('units'), row.get('frontage'), cfg['unitsBasis'], cfg['unitFrontageM'])
             sheet_unit_price = positive(cell(r, 'price_per_unit_thb'), 2)
             if amount is not None and for_price:
                 row['priceUnits'], row['unitsBasis'], row['unitAsk'] = for_price, basis, half_up(amount / for_price)
@@ -718,15 +753,15 @@ def main():
     source_rows = []
     for name in site_names:
         c = by_site[name]
-        source_rows.append({'name': name, 'kind': 'portal', 'listed': c['listed'], 'review': c['review']})
-    for key, kind in (('__advertiser__', 'advertiser'), ('__street__', 'street')):
+        source_rows.append({'name': name, 'kind': 'portal', 'listed': c['listed'], 'review': c['review'], 'url': portals[name]['url'], 'read': site_read[name]})
+    for key, kind in (('__street__', 'street'),):
         c = by_site.get(key)
         if c:
             source_rows.append({'name': '', 'kind': kind, 'listed': c['listed'], 'review': c['review']})
 
     counts = {
         'masterRows': len(listings), 'masterPassing': sum(1 for r in listings if is_listed(r)),
-        'withheld': len(withheld), 'withheldPassing': sum(1 for r in withheld if is_listed(r)), 'withheldSites': withheld_sites,
+        'withheld': len(withheld), 'withheldPassing': sum(1 for r in withheld if is_listed(r)), 'withheldSites': withheld_sites, 'withheldUnread': held_unread,
         'removed': len(removed), 'removedPassing': sum(1 for r in removed if is_listed(r)),
         'rows': len(rows), 'duplicates': len(duplicates),
         'listings': len(counted), 'listed': len(listed), 'review': len(waiting),
@@ -769,7 +804,8 @@ def main():
         'rights': {'column': f"{tabs['sources']}.{rights['column']}", 'gate': {'facts': rights['facts'], 'pointer': rights['pointer'], 'withheld': rights['withheld']},
                    'facts': sorted(facts_statuses), 'pointer': sorted(pointer_statuses), 'withheld': sorted(withheld_statuses),
                    'override': override, 'streetViewLinks': bool(args.street_view_links), 'slugLinks': bool(args.slug_links),
-                   'wording': wording, 'th': said(cfg[rights_words[0]]), 'en': said(cfg[rights_words[1]])},
+                   'wording': wording, 'th': said(cfg[rights_words[0]]), 'en': said(cfg[rights_words[1]]), 'readOn': max(site_read.values(), default='')},
+        'refer': [{k: x[k] for k in ('name', 'nameEn', 'url') if k in x} for x in cfg['refer'] if x['host'] in refer_hosts],
         'point': {'pin': point_cfg['pin']['words'], 'unverified': [x['what'] for x in point_cfg['unverified']] + [point_cfg['coarse']['what']],
                   'noBuilding': [x['what'] for x in point_cfg['unverified'] if x.get('building') is False] + [point_cfg['coarse']['what']],
                   'coarseDecimals': point_cfg['coarse']['maxDecimals'], 'reference': point_cfg['reference']['basis'],
@@ -829,6 +865,7 @@ def main():
         'asOf': args.read_on, 'master': meta['master'], 'counts': counts, 'tally': dict(sorted(report.items())),
         'views': {'tab': tabs['views'], 'rows': views_read, 'camerasUsed': counts['cameras'],
                   'ofNoListingInTheRegister': len(set(view_rows) - set(ids))},
+        'termsNotRead': dict(sorted(unread.items())),
         'checks': {k: v for k, v in sorted(issues.items())},
         'notRead': cfg['notRead'],
     })

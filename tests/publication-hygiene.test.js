@@ -72,15 +72,15 @@ test('the documents never quote the owner: a request is written as a request', (
     const text = readFileSync(join(ROOT, rel), 'utf8');
     assert.doesNotMatch(text, /VERBATIM|คำต่อคำ|คำสั่งเจ้าของ|owner said|Owner \d{4}-\d{2}-\d{2} \d{2}:\d{2}/i, rel);
   }
-  // The three documents a reader opens state the sheet's count rule, both numbers of the headline, and that showing
-  // every listing is at the owner's request.
+  // The three documents a reader opens say what “checked” means, both numbers of the headline, and that showing every
+  // listing is at the owner's request.
   const meta = JSON.parse(readFileSync(join(ROOT, 'data/listings.json'), 'utf8')).meta, k = meta.counts;
   for (const rel of ['DATA_METHOD.md', 'README.md', 'PRODUCT_STATEMENT.md']) {
     const text = readFileSync(join(ROOT, rel), 'utf8');
-    assert.ok(text.includes(meta.countRule.th), `${rel}: the sheet’s count rule, in the words the page uses`);
-    assert.ok(text.includes(`${k.listings} รายการในทะเบียนวิจัย`), `${rel}: the listings in the register`);
-    assert.match(text, new RegExp(`${k.listed} (รายการ)?ผ่านเกณฑ์นับของชีต`), `${rel}: those that pass the count rule`);
-    assert.match(text, /แสดงทุกรายการ[^\n]*ตามที่เจ้าของขอ/, `${rel}: showing every listing is at the owner’s request`);
-    if (k.points.unverified) assert.match(text, /ตำแหน่งที่ชีตยังไม่ยืนยัน/, `${rel}: positions the sheet has not verified are shown too`);
+    assert.ok(text.includes(meta.countRule.th), `${rel}: what “checked” means, in the words the page uses`);
+    assert.ok(text.includes(`${k.listings} ประกาศที่เก็บได้`), `${rel}: the listings collected`);
+    assert.match(text, new RegExp(`ตรวจแล้ว ${k.listed} ประกาศ`), `${rel}: those checked`);
+    assert.match(text, /แสดงทุกประกาศ[^\n]*ตามที่เจ้าของขอ/, `${rel}: showing every listing is at the owner’s request`);
+    if (k.points.unverified) assert.match(text, /ตำแหน่งที่(ชีต)?ยังไม่ยืนยัน/, `${rel}: positions that are not verified are shown too`);
   }
 });

@@ -83,7 +83,7 @@ test('shipped: every district, province and listing reads the figures of its own
     assert.equal(x.of, own ? ref.length : mine.length);
     for (const say of [readingText(x, 'ที่หนึ่ง'), inEnglish(() => readingText(x, 'Somewhere'))]) {
       assert.doesNotMatch(say, /NaN|undefined|null|Infinity/, say);
-      assert.ok(say.includes(String(x.of)), say);
+      assert.ok(say.includes(x.of.toLocaleString('en-US')), say);
     }
     assert.doesNotMatch(inEnglish(() => readingText(x, 'Somewhere')), /[\u0E01-\u0E4E]/);
     assert.equal(/ข้อมูลยังน้อย/.test(readingText(x, '')), x.of < 5, 'few listings are said to be few');

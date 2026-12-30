@@ -30,9 +30,9 @@ test('frames load on demand per province: idempotent, merged, outlines attached 
 
 test('a province without a row of the dataset has no outline file and is never requested', async () => {
   const index = fresh(), calls = [];
-  const store = createFrameStore({index, available: offered, fetchJSON: async url => { calls.push(url); return readJSON('data/frames/UBN.json'); }});
-  const missing = index.provinces.map(p => p.id).find(code => !offered.includes(code));
-  assert.ok(missing, 'the register does not cover every province');
+  // the listings may cover every province: then one that is not under test is left out of what the store offers
+  const missing = index.provinces.map(p => p.id).find(code => !offered.includes(code)) || offered.find(code => ![A, B].includes(code));
+  const store = createFrameStore({index, available: offered.filter(code => code !== missing), fetchJSON: async url => { calls.push(url); return readJSON('data/frames/UBN.json'); }});
   assert.equal(store.isOffered(missing), false);
   assert.equal(await store.ensure(missing), null);
   assert.deepEqual(calls, [], 'nothing is fetched for a province outside the dataset’s coverage');

@@ -36,6 +36,8 @@ const english = loadIn('en');   // the same rows with the words an English page 
 const k = data.meta.counts;
 const look = {metric: 'price', ramp: buildFixedRamp(filterRows(data.rows, {}).map(unitPriceOf))};
 const scope = (f = {}) => filterRows(data.rows, f);
+/** A number as the page writes it, thousands separated. */
+const n = v => Math.round(v).toLocaleString('en-US');
 const ctxOf = (cohort = '', metric = DEFAULT_METRIC) => {
   const rows = scope({cohort}), every = scope({});
   return {meta: data.meta, unit: unitWords(metric), index, cohort, hasPrices: data.hasPrices, hasPoints: data.hasPoints, hasFloors: data.hasFloors, fill: r => fillOf(r, look),
@@ -108,36 +110,36 @@ test('first view: the median price per unit leads, with the middle half, the lis
   if (p.stats.n) {
     assert.match(th, new RegExp(`^ข้อค้นพบ · ${DATASET.priceTh} ${n(p.stats.median)} ${DATASET.perUnitTh} · ค่ากลาง`), th.slice(0, 120));
     if (p.stats.n >= 4) assert.ok(th.includes(`ครึ่งหนึ่งอยู่ระหว่าง ${n(p.stats.q1)}–${n(p.stats.q3)}`), th);
-    assert.ok(th.includes(`จาก ${p.stats.n} ประกาศใน ${p.pricedProvinces} จังหวัด`), th);
+    assert.ok(th.includes(`จาก ${n(p.stats.n)} ประกาศใน ${p.pricedProvinces} จังหวัด`), th);
   }
-  if (p.stats.amountOnly) assert.ok(th.includes(`${p.stats.amountOnly} ประกาศบอกราคาทั้งประกาศแต่ไม่ทราบจำนวนคูหา`), 'what the median leaves out is said');
+  if (p.stats.amountOnly) assert.ok(th.includes(`${n(p.stats.amountOnly)} ประกาศบอกราคาทั้งประกาศแต่ไม่ทราบจำนวนคูหา`), 'what the median leaves out is said');
   if (p.extremes) {
-    for (const a of [p.extremes.low, p.extremes.high]) assert.ok(th.includes(`${n(a.priceMedian)} จาก ${a.priceN} ประกาศ`), a.name);
+    for (const a of [p.extremes.low, p.extremes.high]) assert.ok(th.includes(`${n(a.priceMedian)} จาก ${n(a.priceN)} ประกาศ`), a.name);
     // the lowest and the highest are of the provinces with three prices or more, and the sentence says so: a province with one may be lower
     assert.ok(th.includes(`เทียบ ${p.extremes.of} จังหวัดที่มีราคา 3 ประกาศขึ้นไป · ค่ากลางต่ำสุด`), th);
   }
   // both numbers of the register stand in the same finding
-  assert.ok(th.includes(`${k.listings} รายการในทะเบียนวิจัย · ${k.listed} ผ่านเกณฑ์นับของชีต · ${k.review} รอตรวจ`), th);
+  assert.ok(th.includes(`${n(k.listings)} ประกาศที่เก็บได้ · ตรวจแล้ว ${n(k.listed)} · รอตรวจ ${n(k.review)}`), th);
   assert.doesNotMatch(th, /ราคาตลาด|ค่าเช่าตลาด|ราคาเฉลี่ย|ราคาประเมิน|ยังไม่มีพื้นที่|ครบ 5/, 'an asking price, never a market price; no area waits for a fifth price');
   const en = inEnglish(() => text(aha(overviewOf())));
-  if (p.stats.n) assert.ok(en.includes(`from ${p.stats.n} listing`) && en.includes(DATASET.perUnitEn) && /median/.test(en), en);
-  assert.match(en, new RegExp(`${k.listings} listings in the research register · ${k.listed} pass(es)? the sheet’s count rule · ${k.review} waits? for a check`));
+  if (p.stats.n) assert.ok(en.includes(`from ${n(p.stats.n)} listing`) && en.includes(DATASET.perUnitEn) && /median/.test(en), en);
+  assert.match(en, new RegExp(`${n(k.listings)} listings collected · ${n(k.listed)} checked · ${n(k.review)} waits? for a check`));
   assert.doesNotMatch(en, /market/i);
   // every province with a price is in the list with its n, those without one are said as such
   const areas = buildProvinceModel(scope({}), provincesGeo, {metric: 'price', priceRamp: look.ramp}).provinces.filter(x => x.count);
   const listed = text(renderOverview({insight: p, summary: summarize(scope({})), overview: buildOverview(scope({}), index, {groups: data.groups, reasons: data.reviewReasons}), focusMode: 'none', provinces: areas, ctx: ctxOf()}));
-  for (const a of areas) assert.ok(a.priceN ? listed.includes(`จาก ${a.priceN} ประกาศ`) : listed.includes('ยังไม่มีราคาต่อคูหา'), a.name);
+  for (const a of areas) assert.ok(a.priceN ? listed.includes(`จาก ${n(a.priceN)} ประกาศ`) : listed.includes('ยังไม่มีราคาต่อคูหา'), a.name);
 });
 
-test('count measure: both numbers side by side — the register’s listings and those that pass the sheet’s count rule — never the market', () => {
+test('count measure: both numbers side by side — the listings collected and those checked — never the market', () => {
   const th = text(overviewOf('', 'count'));
-  assert.match(th, new RegExp(`^ทะเบียนวิจัย ${k.listings} รายการในทะเบียนวิจัย · ${k.listed} ผ่านเกณฑ์นับของชีต · ${k.review} รอตรวจ`), th.slice(0, 120));
-  assert.equal(REGISTER_NOUN(), 'รายการในทะเบียนวิจัย');
+  assert.match(th, new RegExp(`^ภาพรวม ${n(k.listings)} ประกาศที่เก็บได้ · ตรวจแล้ว ${n(k.listed)} · รอตรวจ ${n(k.review)}`), th.slice(0, 120));
+  assert.equal(REGISTER_NOUN(), 'ประกาศที่เก็บได้');
   const en = inEnglish(() => text(overviewOf('', 'count')));
-  assert.match(en, new RegExp(`^Research register ${k.listings} listings in the research register · ${k.listed} pass(es)? the sheet’s count rule · ${k.review} waits? for a check`), en.slice(0, 140));
+  assert.match(en, new RegExp(`^Overview ${n(k.listings)} listings collected · ${n(k.listed)} checked · ${n(k.review)} waits? for a check`), en.slice(0, 140));
   // the first finding is a count of the same total, with its denominator
   const insight = summarizeAreaInsight(scope({}), index, {metric: 'count'});
-  if (insight.areas.length) assert.match(th, new RegExp(`${insight.value} จาก ${k.listings} อยู่ใน`));
+  if (insight.areas.length) assert.match(th, new RegExp(`${n(insight.value)} จาก ${n(k.listings)} อยู่ใน`));
   assert.equal(insight.total, k.listings);
   // no headline of any status view reads as the market
   for (const cohort of ['', 'listed', 'review']) for (const metric of ['price', 'count']) {
@@ -145,8 +147,8 @@ test('count measure: both numbers side by side — the register’s listings and
     assert.doesNotMatch(head, /ทั้งตลาด|ทั่วประเทศ|ในประเทศไทยมี|อาคารพาณิชย์ทั้งหมด/, `${cohort} ${metric}`);
     assert.doesNotMatch(head, /undefined|NaN|null/, `${cohort} ${metric}`);
   }
-  assert.match(text(overviewOf('listed', 'count')), new RegExp(`จาก ${k.listed} รายการที่ผ่านเกณฑ์นับของชีต|${k.listed} รายการที่ผ่านเกณฑ์นับของชีต`));
-  assert.equal(cohortNoun('review'), 'รายการที่รอตรวจ');
+  assert.match(text(overviewOf('listed', 'count')), new RegExp(`จาก ${n(k.listed)} ประกาศที่ตรวจแล้ว|${n(k.listed)} ประกาศที่ตรวจแล้ว|ของ ประกาศที่ตรวจแล้ว|ของประกาศที่ตรวจแล้ว`));
+  assert.equal(cohortNoun('review'), 'ประกาศที่รอตรวจ');
 });
 
 test('status: the section names every status with its filter, the duplicates and what is not shown', () => {
@@ -154,14 +156,14 @@ test('status: the section names every status with its filter, the duplicates and
   const section = html.slice(html.indexOf('data-section="status"'), html.indexOf('</section>', html.indexOf('data-section="status"')));
   assert.match(section, /data-action="filter-cohort" data-value="listed"/);
   for (const [reason, n] of Object.entries(k.reviewBy)) if (n) assert.match(section, new RegExp(`data-action="filter-cohort" data-value="review:${reason}"`), reason);
-  assert.match(text(section), new RegExp(`${k.listed} จาก ${k.listings} ประกาศผ่านเกณฑ์นับ`));
-  if (k.duplicates) assert.match(text(section), new RegExp(`ประกาศซ้ำของอาคารเดียวกัน ${k.duplicates} ประกาศ แสดงใต้รายการหลัก ไม่นับซ้ำ`));
+  assert.match(text(section), new RegExp(`ตรวจแล้ว ${n(k.listed)} จาก ${n(k.listings)} ประกาศ`));
+  if (k.duplicates) assert.match(text(section), new RegExp(`ประกาศซ้ำของอาคารเดียวกัน ${k.duplicates} ประกาศ แสดงใต้ประกาศหลัก ไม่นับซ้ำ`));
   const mix = checkMixOf(scope({}), data.reviewReasons, k.duplicates);
   assert.deepEqual([mix.total, mix.listed, mix.waiting, mix.duplicates], [k.listings, k.listed, k.review, k.duplicates]);
   assert.deepEqual(Object.fromEntries(mix.waits.map(w => [w.id, w.count])), {older: k.reviewBy.older, street_sign: k.reviewBy.street_sign, needs_check: k.reviewBy.needs_check});
 });
 
-test('status: every listing carries its status as the sheet states it — in a list and in its own panel, Thai and English', () => {
+test('status: every listing says how far it was checked — in a list and in its own panel, Thai and English', () => {
   const every = withDuplicates(scope({}), data.dups);
   const list = listingList(every, {reasons: data.reviewReasons});
   for (const r of every) {
@@ -173,8 +175,8 @@ test('status: every listing carries its status as the sheet states it — in a l
     if (r.dupOf) assert.match(item, /↳ ซ้ำ ·/, `${r.id}: marked as a duplicate`);
   }
   const words = new Set(every.map(r => checkStatus(r, data.reviewReasons).label));
-  assert.ok(words.has('ผ่านเกณฑ์นับของชีต'));
-  assert.ok([...words].every(w => w === 'ผ่านเกณฑ์นับของชีต' || /^รอตรวจ: |^ประกาศซ้ำ/.test(w)), [...words].join(' | '));
+  assert.ok(words.has('ตรวจแล้ว'));
+  assert.ok([...words].every(w => w === 'ตรวจแล้ว' || /^รอตรวจ: |^ประกาศซ้ำ/.test(w)), [...words].join(' | '));
   // no status word claims more than the sheet states
   for (const w of words) assert.doesNotMatch(w, /ยืนยันแล้ว|เปิดอยู่|ทางการ|ว่างอยู่/);
   for (const r of [every.find(x => x.cohort === 'listed'), every.find(x => x.cohort === 'review' && !x.dupOf), every.find(x => x.dupOf)].filter(Boolean)) {
@@ -186,7 +188,7 @@ test('status: every listing carries its status as the sheet states it — in a l
     const e = english.data, er = e.rows.find(x => x.id === r.id);
     const en = inEnglish(() => renderListing(buildListingDetail(er, {scopeRows: filterRows(e.rows, {}), index: english.index, groups: e.groups, dups: e.dups, parent: er.dupOf ? e.rows.find(x => x.id === er.dupOf) : null}),
       {...ctxOf(), reasons: e.reviewReasons, countRule: data.meta.countRule.en}));
-    assert.match(text(en), r.cohort === 'listed' ? /Passes the sheet’s count rule/ : r.dupOf ? /Second listing of the same building/ : /Waiting for a check: /);
+    assert.match(text(en), r.cohort === 'listed' ? /Checked/ : r.dupOf ? /Second listing of the same building/ : /Waiting for a check: /);
   }
   // a row that has duplicates lists them
   for (const [parentId] of data.dups) {
@@ -276,7 +278,7 @@ test('record and list: what a listing asks comes first, with how it was made and
     if (unitPriceOf(r) != null) {
       assert.ok(block.includes(`${r.unitAsk.toLocaleString('en-US')} ${DATASET.perUnitTh}`), r.id);
       assert.ok(item.startsWith(unitPriceText(r.unitAsk)) || item.includes(unitPriceText(r.unitAsk)), r.id);
-      if (r.priceUnits > 1) assert.ok(block.includes(`ทั้งประกาศ ${r.ask.toLocaleString('en-US')} ${DATASET.priceUnitTh} ÷ ${r.priceUnits} คูหา`), r.id);
+      if (r.priceUnits !== 1) assert.ok(block.includes(`ทั้งประกาศ ${r.ask.toLocaleString('en-US')} ${DATASET.priceUnitTh} ÷ ${r.priceUnits} คูหา`), r.id);
     } else if (isAmountOnly(r)) {
       assert.ok(block.includes(`ทั้งประกาศ ${r.ask.toLocaleString('en-US')} ${DATASET.priceUnitTh}`) && block.includes('ไม่ทราบจำนวนคูหา'), r.id);
       assert.ok(!block.includes(DATASET.perUnitTh), `${r.id}: a whole amount is never written as a price per unit`);
@@ -285,31 +287,34 @@ test('record and list: what a listing asks comes first, with how it was made and
   }
 });
 
-test('rights: the page says the sheet has not checked the sources, that the facts show at the owner’s request, and what is not shown', () => {
+test('rights: the page says which sites it uses and why, that none has given written permission, and what is not shown', () => {
   const html = overviewOf();
   const section = text(html.slice(html.indexOf('data-section="rights"'), html.indexOf('</section>', html.indexOf('data-section="rights"'))));
   if (data.meta.rights.override) {
-    assert.match(section, /ตามที่เจ้าของขอ/);
-    assert.match(section, /ยังไม่ได้ตรวจ/);
-    assert.match(section, /ไม่ใช่เพราะแหล่งอนุญาตแล้ว/);
+    assert.match(section, /อ่านเงื่อนไข \d/, 'the day the terms were read');
+    assert.match(section, /ไม่พบข้อห้ามใช้ข้อมูลประกาศ/);
+    if (data.meta.rights.wording === 'override') assert.match(section, /ยังไม่มีเว็บใดให้อนุญาตเป็นลายลักษณ์อักษร/);
   }
-  if (k.withheld) assert.match(section, new RegExp(`ทะเบียนวิจัยมี ${k.masterRows} ประกาศ · ไม่แสดง ${k.withheld} ประกาศจากแหล่งที่ไม่ให้ใช้ภายนอก`));
+  if (k.withheld) assert.match(section, new RegExp(`ทีมวิจัยพบ ${n(k.masterRows)} ประกาศ · ไม่แสดง ${n(k.withheld)} ประกาศจาก ${n(k.withheldSites)} เว็บที่ต้องขออนุญาตก่อนหรือยังอ่านเงื่อนไขไม่ได้`));
   assert.equal(new RegExp(`ตัดออก ${k.removed} ประกาศที่หน้าต้นทางถูกลบแล้ว`).test(section), k.removed > 0, 'listings whose page is gone: their number is said when there are any');
   const gone = (setting => renderOverview({...setting, ctx: {...ctxOf(), meta: {...data.meta, counts: {...k, removed: 4}}}}))({insight: summarizeAreaInsight(scope({}), index), summary: summarize(scope({})), overview: buildOverview(scope({}), index, {groups: data.groups, reasons: data.reviewReasons}), focusMode: 'none'});
   assert.match(text(gone), /ตัดออก 4 ประกาศที่หน้าต้นทางถูกลบแล้ว/);
   const en = inEnglish(() => { const h = overviewOf(); return text(h.slice(h.indexOf('data-section="rights"'), h.indexOf('</section>', h.indexOf('data-section="rights"')))); });
-  if (data.meta.rights.override) assert.match(en, /at the owner’s request, not because a source has given permission/);
+  if (data.meta.rights.wording === 'override') assert.match(en, /no site has given written permission/);
   // nothing of a source that allows no outside use: no name, no row, no bar
   assert.doesNotMatch(JSON.stringify(data.sources), /withheld/);
-  // each listing says what the sheet records for its own source, and on whose decision its facts show
+  // each listing names its site right under its price with a way back to it, and says what is known about using it
   const detailOf = r => buildListingDetail(r, {scopeRows: scope({}), index, groups: data.groups, dups: data.dups, parent: r.dupOf ? data.rows.find(x => x.id === r.dupOf) : null});
-  for (const r of data.rows.slice(0, 12)) {
-    const detail = text(renderListing(detailOf(r), ctxOf()));
-    if (data.meta.rights.gate.facts.includes(r.right)) assert.match(detail, /ชีตวิจัยบันทึกว่าแหล่งนี้เผยแพร่ได้/, r.id);
-    else {
-      assert.match(detail, /ชีตวิจัยยังไม่ได้ตรวจสิทธิ์เผยแพร่ของแหล่งนี้/, r.id);
-      if (data.meta.rights.override) assert.match(detail, /แสดงตามที่เจ้าของขอ/, r.id);
+  for (const r of [...data.rows.slice(0, 12), ...data.rows.filter(x => x.siteKind === 'street').slice(0, 2)]) {
+    const html_ = renderListing(detailOf(r), {...ctxOf(), sources: data.sources}), detail = text(html_);
+    if (r.siteKind === 'portal') {
+      const credit = html_.slice(html_.indexOf('class="listing-credit"'), html_.indexOf('class="fact-chips"'));
+      assert.ok(html_.indexOf('class="listing-price"') < html_.indexOf('class="listing-credit"'), `${r.id}: the source follows the price`);
+      assert.ok(text(credit).includes(`ประกาศจาก ${r.site}`) && text(credit).includes(`ดูประกาศที่ ${r.site}`), `${r.id}: ${text(credit).slice(0, 120)}`);
+      assert.match(credit, /<a class="btn primary source-go" href="https:\/\/[^"]+" target="_blank" rel="noopener noreferrer">/, `${r.id}: the way back leads the actions`);
     }
+    if (data.meta.rights.gate.facts.includes(r.right)) assert.match(detail, /เว็บนี้ให้อนุญาตแล้ว/, r.id);
+    else assert.match(detail, r.siteKind === 'street' ? /ไม่แสดงภาพและไม่มีลิงก์ภาพ/ : /อ่านเงื่อนไขของเว็บเมื่อ .* ไม่พบข้อห้ามใช้ข้อมูลประกาศ/, r.id);
   }
 });
 
@@ -369,7 +374,7 @@ test('language: an English view carries no Thai outside a name marked as Thai', 
       renderArea(buildAreaProfile(every, areaId, eindex, e.groups, {reasons: e.reviewReasons, dups: e.dups}), () => '#213E70', ctx),
       ...withDuplicates(every, e.dups).map(r => renderListing(buildListingDetail(r, {scopeRows: every, index: eindex, groups: e.groups, dups: e.dups, parent: r.dupOf ? e.rows.find(x => x.id === r.dupOf) : null}), ctx)),
       listingList(withDuplicates(every, e.dups), {reasons: e.reviewReasons}),
-      renderFilterChips({cohort: 'listed', group: e.groups[0].id}, {cohort: {listed: 'Pass the sheet’s count rule'}, group: {[e.groups[0].id]: e.groups[0].label}, size: {}, province: {}}),
+      renderFilterChips({cohort: 'listed', group: e.groups[0].id}, {cohort: {listed: 'Checked'}, group: {[e.groups[0].id]: e.groups[0].label}, size: {}, province: {}}),
     ];
     return out.flatMap(thaiLeft);
   });
@@ -385,10 +390,10 @@ test('Google actions: public place names only, https, the question of the view; 
 });
 
 test('filter chips name the filters, escape user text and offer one clear-all', () => {
-  const html = renderFilterChips({search: '<b>x</b>', cohort: 'listed', group: '', size: '', province: ''}, {cohort: {listed: 'ผ่านเกณฑ์นับของชีต'}, group: {}, size: {}, province: {}});
+  const html = renderFilterChips({search: '<b>x</b>', cohort: 'listed', group: '', size: '', province: ''}, {cohort: {listed: 'ตรวจแล้ว'}, group: {}, size: {}, province: {}});
   assert.match(html, /&lt;b&gt;x&lt;\/b&gt;/);
   assert.doesNotMatch(html, /<b>x<\/b>/);
-  assert.match(text(html), /ผ่านเกณฑ์นับของชีต/);
+  assert.match(text(html), /ตรวจแล้ว/);
   assert.equal((html.match(/data-id="all"/g) || []).length, 1);
   assert.equal(renderFilterChips({search: '', cohort: '', group: '', size: '', province: ''}, {cohort: {}, group: {}, size: {}, province: {}}), '');
 });

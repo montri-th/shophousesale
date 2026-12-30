@@ -124,7 +124,7 @@ test('a building says how it was found, that its house number is not confirmed, 
   assert.equal(buildingText({rule: 'camera', distanceM: 11}, road), 'อาคารที่กล้องถนนหันหา');
   assert.equal(buildingText({rule: 'inside', distanceM: 0}, pin), 'อาคารที่หมุดตกอยู่');
   assert.equal(buildingText({rule: 'near', distanceM: 10.9}, pin), 'อาคารที่ใกล้หมุดที่สุด 11 ม.');
-  assert.match(buildingText({rule: 'same'}, road), /อาคารเดียวกับรายการหลัก/);
+  assert.match(buildingText({rule: 'same'}, road), /อาคารเดียวกับประกาศหลัก/);
   assert.equal(HOUSE_NOT_CONFIRMED(), 'ยังไม่ยืนยันเลขที่อาคาร');
   assert.equal(NO_BUILDING(), 'ยังไม่พบอาคารในแผนที่ตรงจุดนี้');
   for (const rule of ['camera', 'inside', 'near', 'same']) assert.doesNotMatch(inEnglish(() => buildingText({rule, distanceM: 5}, pin)), /[\u0E01-\u0E3A\u0E40-\u0E4E]/);

@@ -2,8 +2,8 @@
   "schemaVersion": "1.4.0",
   "documentType": "product-brief",
   "productId": "citymeter-shophouse-sale",
-  "productVersion": "0.2.7",
-  "updatedOn": "2026-12-26",
+  "productVersion": "0.3.0",
+  "updatedOn": "2026-12-30",
   "language": "th-TH",
   "languages": [
     "th",
@@ -13,9 +13,9 @@
   "repository": "https://github.com/montri-th/shophousesale",
   "liveUrl": "https://montri-th.github.io/shophousesale/",
   "citymeterPagesUrl": "https://citymeter.pages.dev/shophousesale/",
-  "releaseTag": "20261226-r1",
+  "releaseTag": "20261230-r1",
   "delivery": {
-    "cacheTag": "?v=20261226-r1"
+    "cacheTag": "?v=20261230-r1"
   },
   "shell": {
     "name": "citymeter-shell",
@@ -23,7 +23,7 @@
   },
   "builtFrom": {
     "repository": "https://github.com/montri-th/office",
-    "commit": "610f14acec136cca4923ecabf56db91c302ce9ad",
+    "commit": "017c2fac3a0630fdb097bc5a10b0db3892f3ec91",
     "recipe": "montri-th/CityMETER docs/new-demo/STARTER.md (the starter pins no archetype for listings by district: the nearest sibling at its main)"
   },
   "registry": {
@@ -40,7 +40,7 @@
     "scopeRows": "filters before any area selection: the first finding, the choropleth, the charts and every rank",
     "statusFilter": {
       "default": "every listing of the register (a duplicate is in no scope: it is shown under the row it repeats)",
-      "listed": "passes the sheet’s count rule",
+      "listed": "checked: it passes the sheet’s count rule",
       "review": "waits for a check",
       "review:<reason>": "one reason: needs_check · street_sign · older · duplicate"
     }
@@ -73,18 +73,18 @@
   "dates": {
     "rule": "The date of a listing = its newest dated evidence: the day it was listed, the day it was updated, or the month of the street image that shows the sign. Without one, the day the research team saw it still showing. “Within 12 months” counts back from the day the sheet was read.",
     "bases": {
-      "listed": 9,
-      "updated": 6,
+      "listed": 1436,
+      "updated": 811,
       "sv_image": 11,
-      "page_live": 94,
+      "page_live": 49,
       "checked": 0
     },
     "groups": {
-      "fresh": 22,
-      "live": 94,
-      "older": 4
+      "fresh": 2206,
+      "live": 49,
+      "older": 52
     },
-    "freshSince": "2025-12-25"
+    "freshSince": "2025-12-30"
   },
   "buildings": {
     "module": "js/listing-building.js",
@@ -104,32 +104,32 @@
   "firstScreen": {
     "rule": "the median asking price per unit of the selection, the values the middle half lies between, from how many listings in how many provinces; the lowest and the highest area when two or more hold three prices, with those words; then both numbers of the register; never a market price or a number of shophouses on the market",
     "fixtures": {
-      "median": 3800000,
-      "q1": 2500000,
-      "q3": 6000000,
-      "pricesPerUnit": 96,
-      "pricedProvinces": 45,
-      "amountOnly": 12,
+      "median": 4500000,
+      "q1": 3000000,
+      "q3": 7200000,
+      "pricesPerUnit": 1216,
+      "pricedProvinces": 67,
+      "amountOnly": 1077,
       "lowest": {
-        "id": "NSN",
-        "median": 2900000,
-        "listings": 3
+        "id": "KRI",
+        "median": 1850000,
+        "listings": 4
       },
       "highest": {
-        "id": "PKT",
-        "median": 8000000,
-        "listings": 3
+        "id": "SKA",
+        "median": 16000000,
+        "listings": 5
       },
-      "listings": 120,
-      "passing": 3,
-      "waiting": 117,
+      "listings": 2307,
+      "passing": 1368,
+      "waiting": 939,
       "leadingProvince": "BKK",
       "leadingDistricts": [
+        "1021",
         "1006",
-        "1004",
-        "1007"
+        "1005"
       ],
-      "leadingDistrictListings": 6
+      "leadingDistrictListings": 138
     },
     "camera": "the country, framed to the provinces that hold listings; price tags beside the provinces with a price, the bare figure on the province where there is no room for a tag"
   },
@@ -138,19 +138,19 @@
       "title": "CityMETER Shophouse for Sale Thailand — Research Master 2026-12-19",
       "tab": "01_LISTINGS",
       "sourcesTab": "02_SOURCES",
-      "rows": 126,
-      "exportSha256": "3bb34107038e2cf7d346bbfda39437513a8f2106e91d3c998b8e52f8f57f2d6c",
-      "exportBytes": 145540,
-      "exportedOn": "2026-12-25"
+      "rows": 3084,
+      "exportSha256": "c0324f623bae68207066b8d4a5c3aadeed1c4dd6f52c78b434a4f3f40dab0bdb",
+      "exportBytes": 3073127,
+      "exportedOn": "2026-12-30"
     },
     "countRule": {
-      "th": "เกณฑ์นับของชีตวิจัย: รายการที่ชีตให้สถานะ verified คือผ่านด่านของชุดข้อมูล G1–G5 ตามหลักฐาน · ชีตชุดขายอ้างเลขด่านโดยไม่ได้เขียนรายการด่านไว้ รายการนี้อ่านจากทะเบียนชุดให้เช่าที่เป็นคู่กัน (ประเภทอาคาร · หน้าประกาศยังแสดง · ตำแหน่งระดับถนนขึ้นไป · ราคาที่ขอ · มีหน้าของตัวเอง) · ประกาศซ้ำของอาคารเดียวกันที่ชีตผูกกลุ่มไว้นับครั้งเดียว",
-      "en": "The sheet’s count rule: a listing the research sheet marks verified passes the dataset’s gates G1–G5 on the evidence. The sale sheet cites the gates by number without writing them out; the list is read from the rental register it is paired with (a building of the type · the page still showing · a position at street level or better · an asking amount · a page of its own). Duplicate listings of one building that the sheet groups count once."
+      "th": "“ตรวจแล้ว” = ทีมวิจัยเปิดหน้าประกาศแล้วพบครบห้าอย่าง: เป็นอาคารพาณิชย์หรือตึกแถวประกาศขาย · หน้าประกาศยังแสดง · บอกราคา · รู้ตำแหน่งถึงระดับถนน · มีหน้าของตัวเอง · ไม่ได้แปลว่าคุยกับเจ้าของแล้วหรือยืนยันว่ายังว่าง",
+      "en": "“Checked” = the research team opened the listing’s page and found five things: a shophouse or row shophouse for sale · the page still showing · a price · a position at street level or better · a page of its own. It does not mean the owner was asked, or that the building is still free."
     },
     "show": {
       "rule": "every_listing",
-      "th": "หน้าเว็บแสดงทุกรายการของทะเบียนวิจัยที่ระบุจังหวัดและแหล่งให้แสดงได้ ทั้งที่ผ่านเกณฑ์นับของชีตและที่ยังรอตรวจ พร้อมสถานะของแต่ละรายการตามชีต · ประกาศซ้ำของอาคารเดียวกันแสดงใต้รายการหลักและไม่นับซ้ำ · ประกาศที่ชีตบันทึกว่าหน้าต้นทางถูกลบแล้วไม่แสดงและไม่นับ · ตามที่เจ้าของขอ",
-      "en": "The page shows every listing of the research register that names a province and whose source may be shown — those that pass the sheet’s count rule and those that still wait for a check — each with its status as the sheet states it. A second listing of the same building is shown under the first and never counted twice. A listing whose page the sheet records as gone is neither shown nor counted. At the owner’s request."
+      "th": "หน้านี้แสดงทุกประกาศที่เก็บได้จากเว็บที่ไม่พบข้อห้ามใช้ข้อมูล ทั้งที่ตรวจแล้วและที่รอตรวจ พร้อมบอกว่าตรวจแล้วแค่ไหน · ประกาศซ้ำของอาคารเดียวกันอยู่ใต้ประกาศหลักและไม่นับซ้ำ · ประกาศที่หน้าต้นทางถูกลบแล้วไม่แสดงและไม่นับ",
+      "en": "The page shows every listing collected from sites whose terms hold no ban on using listing data — checked ones and those that still wait for a check — each saying how far it was checked. A second listing of the same building stands under the first and is never counted twice. A listing whose source page is gone is neither shown nor counted."
     },
     "rights": {
       "column": "02_SOURCES.permission_status",
@@ -175,10 +175,169 @@
       ],
       "override": true,
       "wording": "override",
+      "readOn": "2026-12-30",
       "streetViewLinks": false,
-      "slugLinks": false,
-      "en": "The research sheet still records the right to publish from these sources as “not checked yet” (unclear); it records no source as publishable. The page shows the facts and the point of listings from the unchecked sources at the owner’s request, not because a source has given permission. A listing from a source the sheet records as not allowing outside use (no) is not in the file."
+      "slugLinks": true,
+      "en": "Only listings from sites whose terms were read and hold no ban on using listing data are shown; no site has given written permission. Every listing names its site and leads back to the source. Listings from sites that require permission first, or forbid collecting, are not used at all: the page only links to those sites."
     },
+    "refer": [
+      {
+        "name": "DotProperty",
+        "url": "https://www.dotproperty.co.th/"
+      },
+      {
+        "name": "LivingInsider",
+        "url": "https://www.livinginsider.com/"
+      },
+      {
+        "name": "DDproperty",
+        "url": "https://www.ddproperty.com/"
+      },
+      {
+        "name": "NaYoo",
+        "url": "https://nayoo.co/"
+      },
+      {
+        "name": "9teedin",
+        "url": "https://www.9teedin.com/"
+      },
+      {
+        "name": "BAM",
+        "url": "https://www.bam.co.th/"
+      },
+      {
+        "name": "SAM",
+        "url": "https://www.sam.or.th/"
+      }
+    ],
+    "sources": [
+      {
+        "name": "Teedin108",
+        "kind": "portal",
+        "listed": 513,
+        "review": 400,
+        "url": "https://www.teedin108.com/",
+        "read": "2026-12-30"
+      },
+      {
+        "name": "Thaihometown",
+        "kind": "portal",
+        "listed": 0,
+        "review": 2,
+        "url": "https://www.thaihometown.com/",
+        "read": "2026-12-30"
+      },
+      {
+        "name": "ZmyHome",
+        "kind": "portal",
+        "listed": 0,
+        "review": 7,
+        "url": "https://zmyhome.com/",
+        "read": "2026-12-30"
+      },
+      {
+        "name": "Meezub",
+        "kind": "portal",
+        "listed": 809,
+        "review": 466,
+        "url": "https://www.meezub.com/",
+        "read": "2026-12-30"
+      },
+      {
+        "name": "DD Asset",
+        "kind": "portal",
+        "listed": 0,
+        "review": 1,
+        "url": "https://ddasset.co.th/",
+        "read": "2026-12-30"
+      },
+      {
+        "name": "Krungsri Property",
+        "kind": "portal",
+        "listed": 0,
+        "review": 1,
+        "url": "https://www.krungsriproperty.com/",
+        "read": "2026-12-30"
+      },
+      {
+        "name": "IAM",
+        "kind": "portal",
+        "listed": 0,
+        "review": 1,
+        "url": "https://iam-asset.co.th/",
+        "read": "2026-12-30"
+      },
+      {
+        "name": "Greatest Property",
+        "kind": "portal",
+        "listed": 0,
+        "review": 1,
+        "url": "https://greatestproperty.co.th/",
+        "read": "2026-12-30"
+      },
+      {
+        "name": "iBank",
+        "kind": "portal",
+        "listed": 0,
+        "review": 5,
+        "url": "https://www.ibank.co.th/",
+        "read": "2026-12-30"
+      },
+      {
+        "name": "Krungthai NPA",
+        "kind": "portal",
+        "listed": 0,
+        "review": 1,
+        "url": "https://npa.krungthai.com/",
+        "read": "2026-12-30"
+      },
+      {
+        "name": "GHB Home Center",
+        "kind": "portal",
+        "listed": 0,
+        "review": 1,
+        "url": "https://www.ghbhomecenter.com/",
+        "read": "2026-12-30"
+      },
+      {
+        "name": "HL Asset",
+        "kind": "portal",
+        "listed": 5,
+        "review": 0,
+        "url": "https://www.hlasset.co.th/",
+        "read": "2026-12-30"
+      },
+      {
+        "name": "Thai Property Investor",
+        "kind": "portal",
+        "listed": 0,
+        "review": 36,
+        "url": "https://www.thaipropertyinvestor.net/",
+        "read": "2026-12-30"
+      },
+      {
+        "name": "Teedin2",
+        "kind": "portal",
+        "listed": 13,
+        "review": 6,
+        "url": "https://www.teedin2.com/",
+        "read": "2026-12-30"
+      },
+      {
+        "name": "Central Home Property",
+        "kind": "portal",
+        "listed": 28,
+        "review": 0,
+        "url": "https://www.centralhome.co.th/",
+        "read": "2026-12-30"
+      },
+      {
+        "name": "",
+        "kind": "street",
+        "listed": 0,
+        "review": 11
+      }
+    ],
     "point": {
       "pin": {
         "listing_map": "listing_map",
@@ -210,96 +369,98 @@
         "the right to publish checked against 02_SOURCES"
       ],
       "stands": [
-        "120 of the 120 rows shown come from sources not checked yet"
+        "2317 of the 2317 rows shown come from sites whose terms were read and hold no ban; none has given written permission"
       ],
       "met": false,
       "note": "the sheet’s own condition before a public demo (tab 00_README); while it is not met, the page shows every listing at the owner’s request and the sheet’s line stands as written"
     },
     "files": {
-      "data/listings.json": "2b67de27c63073110ae8c8fada9fa4cb5e640e720d5006e211daf98e1344185d",
-      "data/area-index.json": "9ed0817e269b3954f95782767d05b34e4c9683e5459b5a3f1a8fa238594468d1",
-      "data/provinces.geojson": "7740c655d96050e9602e400183077179e57ffc8d58ecda1db58379e0574a3cf4",
-      "data/build-report.json": "1bba24e0130a6e79d5589635c6b84b578a6f9b49fc5eb508dc119437ace29838"
+      "data/listings.json": "95a9c9018f87045f62d21eb2ea7d0d56555508f6d4e2a2a74eb85521d3229bc4",
+      "data/area-index.json": "42e1f18cee0cfa75b533ff23e133b52328c3cb5cbb0adebdb93ef87c92f2cd0a",
+      "data/provinces.geojson": "1d59565d2d6cac66da4afd326f8b723abf6145f5754bfda9996c54bbbeec8b13",
+      "data/build-report.json": "3fd36158d785c80bd5489bbc113b7c31f1a110a077eed5ba9d5199d58b35410b"
     },
     "counts": {
-      "masterRows": 126,
-      "masterPassing": 3,
-      "withheld": 6,
-      "withheldPassing": 0,
-      "withheldSites": 2,
+      "masterRows": 3084,
+      "masterPassing": 1772,
+      "withheld": 767,
+      "withheldPassing": 404,
+      "withheldSites": 9,
+      "withheldUnread": 1,
       "removed": 0,
       "removedPassing": 0,
-      "rows": 120,
-      "duplicates": 0,
-      "listings": 120,
-      "listed": 3,
-      "review": 117,
+      "rows": 2317,
+      "duplicates": 10,
+      "listings": 2307,
+      "listed": 1368,
+      "review": 939,
       "reviewBy": {
-        "older": 0,
+        "older": 50,
         "street_sign": 11,
-        "needs_check": 106
+        "needs_check": 878
       },
       "tiers": {
-        "facts": 120,
+        "facts": 2317,
         "pointer": 0
       },
       "byRight": {
-        "unclear": 120
+        "unclear": 2317
       },
-      "provinces": 46,
-      "districts": 63,
-      "listedProvinces": 3,
-      "listedDistricts": 3,
+      "provinces": 77,
+      "districts": 279,
+      "listedProvinces": 59,
+      "listedDistricts": 208,
       "provinceOnly": 0,
       "points": {
-        "pin": 30,
-        "unverified": 22
+        "pin": 1009,
+        "unverified": 231
       },
       "pointsBy": {
         "camera": 11,
         "coarse": 2,
-        "landmark": 6,
-        "listing_map": 29,
+        "landmark": 18,
+        "listing_map": 764,
         "named_road": 3,
-        "team_check": 1
+        "road": 197,
+        "team_check": 245
       },
-      "noPoint": 68,
-      "priced": 108,
-      "listedPriced": 3,
-      "unitPriced": 96,
-      "amountOnly": 12,
+      "noPoint": 1077,
+      "priced": 2293,
+      "listedPriced": 1368,
+      "unitPriced": 1216,
+      "amountOnly": 1077,
       "unitsBasis": {
-        "stated": 87,
+        "stated": 801,
         "photo_count": 0,
-        "frontage_4m": 9
+        "frontage_4m": 415
       },
-      "pricedProvinces": 45,
-      "pricedDistricts": 61,
+      "pricedProvinces": 67,
+      "pricedDistricts": 217,
       "groups": {
-        "fresh": 22,
-        "live": 94,
-        "older": 4
+        "fresh": 2206,
+        "live": 49,
+        "older": 52
       },
       "dateBasis": {
-        "listed": 9,
-        "updated": 6,
+        "listed": 1436,
+        "updated": 811,
         "sv_image": 11,
-        "page_live": 94,
+        "page_live": 49,
         "checked": 0
       },
       "cameras": 11,
-      "links": 92,
+      "links": 2301,
       "status": {
-        "available": 15,
-        "open_undated": 105,
-        "older": 0
+        "available": 2197,
+        "open_undated": 60,
+        "older": 50
       }
     },
     "checkedRange": [
       "2026-12-19",
-      "2026-12-25"
+      "2026-12-29"
     ],
-    "exportedOn": "2026-12-25"
+    "exportedOn": "2026-12-30"
   },
   "areaContext": {
     "measure": "population",
@@ -320,11 +481,11 @@
     "every row of a source the research sheet records as not allowing outside use"
   ],
   "limitations": [
-    "The listings were collected for a first round of towns, not for the whole country: a district without a listing here was not found to be empty, and no number on the page is the number of shophouses on the market.",
+    "The listings come from the sites the research team could read, not from the whole market: a district without a listing here was not found to be empty, and no number on the page is the number of shophouses on the market.",
     "A listing is what a page or a sign showed on the day it was checked; nobody confirmed with the seller that the building is still for sale.",
     "Price per unit is the price a listing asks divided by the units it is asked for, on the day it was seen: not a sale price and not a valuation. The number of units is the listing’s own where it states one, else its frontage ÷ 4 metres; a listing with neither is in no median. A median stands on as few as one listing: its number is always beside it.",
-    "Most listings still wait for a check: only the listings that pass the sheet’s count rule were checked against its gates. The others are shown with their status, at the owner’s request.",
-    "The research sheet records the right to publish from every source shown here as not checked yet; the facts are shown at the owner’s request, not because a source gave permission. Listings from sources that do not allow outside use are not shown.",
+    "A listing marked checked was checked on its page, not with its owner. The others still miss something, such as the street or the type of building, and say so.",
+    "The sites shown here have given no written permission; their terms were read and no ban on using listing data was found. Every listing names its site and leads back to it. Listings from sites that require permission first, or forbid collecting, are not used.",
     "A hollow mark is a position the sheet has not verified: a point at road level, or the camera position of the street image that shows a sign. The building the page finds from the camera’s heading, or beside a point, is a reading of the map: its house number is not confirmed, and one building row holds many units."
   ]
 }

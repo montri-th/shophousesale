@@ -42,8 +42,10 @@ const read1 = dateText(meta.asOf), checked = dateRangeText(...(meta.checkedRange
 const W = rent
   ? {what: 'ให้เช่า', ask: 'ค่าเช่าที่ประกาศขอ', amount: 'ค่าเช่า', not: 'ไม่ใช่ค่าเช่าตามสัญญา ไม่ใช่ค่าเช่าต่อตารางเมตร และไม่ใช่ราคาประเมิน', notEn: 'Never a contract rent, a rent per square metre or a valuation', free: 'ยังไม่มีใครยืนยันกับเจ้าของว่าอาคารยังว่าง', people: 'ผู้เช่า', peopleEn: 'tenants', market: 'ค่าเช่าตลาด'}
   : {what: 'เสนอขาย', ask: 'ราคาที่ประกาศขอ', amount: 'ราคา', not: 'ไม่ใช่ราคาซื้อขายจริง และไม่ใช่ราคาประเมิน', notEn: 'Never a sale price or a valuation', free: 'ยังไม่มีใครยืนยันกับผู้ขายว่ายังขายอยู่', people: 'ผู้ซื้อ', peopleEn: 'buyers', market: 'ราคาตลาด'};
-const both = `${k.listings} รายการในทะเบียนวิจัย · ${k.listed} รายการผ่านเกณฑ์นับของชีต`;
-const showAll = `หน้าเว็บแสดงทุกรายการของทะเบียนที่ระบุจังหวัดและแหล่งให้แสดงได้ ตามที่เจ้าของขอ: ทั้งรายการที่ผ่านเกณฑ์นับของชีตและรายการที่ชีตยังตรวจไม่เสร็จ รวมถึงตำแหน่งที่ชีตยังไม่ยืนยัน แต่ละรายการบอกสถานะตามชีต`;
+const both = `${k.listings} ประกาศที่เก็บได้ · ตรวจแล้ว ${k.listed} ประกาศ`;
+const showAll = `หน้าเว็บแสดงทุกประกาศที่เก็บได้จากเว็บที่ไม่พบข้อห้ามใช้ข้อมูล ตามที่เจ้าของขอ: ทั้งที่ตรวจแล้วและที่รอตรวจ รวมถึงตำแหน่งที่ยังไม่ยืนยัน แต่ละประกาศบอกว่าตรวจแล้วแค่ไหน`;
+const sites = raw.sources.filter(x => x.kind === 'portal'), readOn = meta.rights.readOn ? dateText(meta.rights.readOn) : '';
+const referTh = (meta.refer || []).map(x => x.name).join(', ');
 const findingTh = s.n ? `ค่ากลาง ${baht(s.median)} ${D.perUnitTh}${s.n >= 4 ? ` · ครึ่งหนึ่งอยู่ระหว่าง ${baht(s.q1)}–${baht(s.q3)}` : ''} · จาก ${s.n} ประกาศใน ${finding.pricedProvinces} จังหวัด` : 'ยังไม่มีราคาต่อคูหาในข้อมูลรุ่นนี้';
 const interim = meta.interim ? `ข้อมูลรุ่นนี้สร้างแบบทดลองขณะที่ชีตวิจัยยังเติมอยู่ (\`meta.interim\`): ${meta.interim.rowsWithoutRecordedRight} แถวที่ชีตยังไม่ได้บันทึกแหล่งไม่แสดง · ${meta.interim.unitPricesWithoutAmount} แถวมีราคาต่อคูหาในชีตแต่ไม่มีราคาทั้งประกาศให้ตรวจ จึงแสดงโดยไม่มีราคา` : '';
 const unitsHow = [['stated', 'ประกาศระบุจำนวนคูหา'], ['photo_count', 'ทีมวิจัยนับจากภาพอาคาร'], ['frontage_4m', `คิดจากหน้ากว้าง ÷ ${meta.unitPrice.frontageM} เมตร`]];
@@ -87,7 +89,7 @@ const sourceName = x => (x.kind === 'portal' ? x.name : x.kind === 'street' ? '�
 const portals = raw.sources.filter(x => x.kind === 'portal' && x.listed + x.review).length;
 const reasonRows = Object.entries(k.reviewBy).filter(([, n]) => n).map(([id, n]) => `| ${raw.reviewReasons[id].th} | ${n} |`);
 const rebuild = `python3 -I scripts/build-data.py --master <ไฟล์ส่งออก xlsx ของชีตวิจัย> --master-sha256 <sha256 ในใบรับ> \\
-    --read-on <วันที่อ่านชีต> --family <checkout ของ montri-th/office> --family-commit ${office}${meta.rights.override ? ` --facts-for ${[...meta.rights.facts].sort().reverse().join(',')}` : ''}
+    --read-on <วันที่อ่านชีต> --family <checkout ของ montri-th/office> --family-commit ${office}${meta.rights.override ? ` --facts-for ${[...meta.rights.facts].sort().reverse().join(',')}` : ''}${meta.rights.slugLinks ? ' --slug-links' : ''}
 node scripts/build-docs.mjs
 npm test`;
 
@@ -96,7 +98,7 @@ const README = `# CityMETER: ${D.nameEn}
 
 เดโมเว็บของชุดข้อมูล **${D.nameEn}** (${D.nameTh}) ในครอบครัวเดโม CityMETER · รุ่น ${pkg.version} · ${dateText(released)}
 
-${D.questionTh} — แผนที่ 3 มิติรายจังหวัด เขต/อำเภอ ถึงแนวอาคาร: **${D.priceTh} ${findingTh}** ทะเบียนวิจัยเก็บประกาศรอบแรกทีละเมือง มี **${both} · ${k.review} รายการรอตรวจ** (${k.provinces} จังหวัด · ทีมวิจัยตรวจ ${checked} · ชีตอ่าน ${read1}) ตัวเลขเหล่านี้คือสิ่งที่ประกาศในทะเบียนขอ ไม่ใช่${W.market} และไม่ใช่จำนวนอาคารพาณิชย์ในตลาด
+${D.questionTh} — แผนที่ 3 มิติรายจังหวัด เขต/อำเภอ ถึงแนวอาคาร: **${D.priceTh} ${findingTh}** จาก **${both} · รอตรวจ ${k.review} ประกาศ** บน ${sites.length} เว็บ (${k.provinces} จังหวัด · ทีมวิจัยตรวจ ${checked} · ข้อมูล ณ ${read1}) ตัวเลขเหล่านี้คือสิ่งที่ประกาศขอ ไม่ใช่${W.market} และไม่ใช่จำนวนอาคารพาณิชย์ในตลาด
 ${interim ? `\n${interim}\n` : ''}
 - หน้าเว็บ: ${live} (ภาษาอังกฤษ: \`?lang=en\`)
 - วิธีจัดทำข้อมูล: [DATA_METHOD.md](DATA_METHOD.md) · Product statement: [PRODUCT_STATEMENT.md](PRODUCT_STATEMENT.md) · กติกาสำหรับผู้แก้ repo: [AGENTS.md](AGENTS.md)
@@ -121,10 +123,10 @@ npm start         # เปิดหน้าเว็บในเครื่อ
 ## สิ่งที่สำรวจได้
 
 - แผนที่ประเทศ: ป้ายราคาข้างจังหวัดที่มีราคาต่อคูหา ที่ที่แน่นแสดงเฉพาะตัวเลขบนพื้นที่ (ซูมเข้าจะเห็นชื่อเพิ่ม) · สีเดียวกัน = ราคาเดียวกันทุกที่บนหน้า · เลือกจังหวัดเพื่อดูรายเขต/อำเภอ · เลือกเขต/อำเภอเพื่อดูป้ายราคาบนหมุดแต่ละประกาศ
-- แต่ละรายการ: ${D.unitPriceTh} (หรือ${W.amount}ทั้งประกาศเมื่อไม่ทราบจำนวนคูหา) วันที่ของหลักฐาน แนวอาคารที่ผูกได้และผูกด้วยอะไร สถานะตามชีต ชั้น คูหา ขนาด ถนน แหล่ง และลิงก์หน้าประกาศ
+- แต่ละรายการ: ${D.unitPriceTh} (หรือ${W.amount}ทั้งประกาศเมื่อไม่ทราบจำนวนคูหา) วันที่ของหลักฐาน ชื่อเว็บต้นทางพร้อมปุ่มไปหน้าประกาศ แนวอาคารที่ผูกได้และผูกด้วยอะไร ตรวจแล้วแค่ไหน ชั้น คูหา ขนาด และถนน
 - เทียบราคา: เปิดจังหวัด เขต/อำเภอ หรือประกาศ แล้วเห็นค่ากลาง ช่วงราคา และจำนวนประกาศ ของที่ดูอยู่ ของจังหวัด และของทั้งประเทศคู่กัน พร้อมหนึ่งประโยคว่าความต่างแปลว่าอะไรกับงบ (ติดป้ายข้ออนุมาน)
 - กราฟ: ทุกประกาศเป็นจุดบนแกนราคา แยกแถวตามจังหวัดหรือเขต/อำเภอ กดจุดเพื่อเปิดประกาศ · ตารางเรียงตามราคาต่อคูหา
-- ตัวกรอง: สถานะตามชีตวิจัย (ผ่านเกณฑ์นับ · รอตรวจ · ประกาศซ้ำ) · วันที่ของหลักฐาน · จำนวนชั้น · จังหวัด · ตัววัดที่สองคือจำนวนประกาศ
+- ตัวกรอง: ตรวจแล้วแค่ไหน (ตรวจแล้ว · รอตรวจ · ประกาศซ้ำ) · วันที่ของหลักฐาน · จำนวนชั้น · จังหวัด · ตัววัดที่สองคือจำนวนประกาศ
 
 ## ข้อมูล
 
@@ -140,6 +142,7 @@ npm start         # เปิดหน้าเว็บในเครื่อ
 
 ## รุ่น
 
+- **0.3.0** (30 ธ.ค. 2569): ข้อมูลรอบใหม่จากชีตวิจัย ${k.listings} ประกาศ ตรวจแล้ว ${k.listed} ประกาศ (รุ่นก่อนมี 120 และ 3) · ใช้เฉพาะเว็บที่อ่านเงื่อนไขแล้วไม่พบข้อห้ามใช้ข้อมูล ประกาศจากเว็บที่ต้องขออนุญาตก่อนออกจากไฟล์ทั้งหมด · ชื่อเว็บต้นทางและปุ่มไปหน้าประกาศอยู่ใต้ราคา · เปลี่ยนคำของทีมงานเป็นคำที่ผู้อ่านเข้าใจ: “ตรวจแล้ว” แทน “ผ่านเกณฑ์นับของชีต”
 - **0.2.7** (26 ธ.ค. 2569): เมนูชุดข้อมูลมี Non-bank ในกลุ่ม Location (citymeter-shell 0.10.1) ข้อมูลไม่เปลี่ยน
 - **0.2.6** (25 ธ.ค. 2569): เห็นระดับราคาของพื้นที่จากราคาประเมิน จำนวนห้องชุดในแต่ละช่วงราคา และค่าเช่าที่ประกาศ คู่กับจำนวนคนที่จะเพิ่มหรือลดถึงปี 2573 และทุกราคาบอกว่าเป็นราคาประเมิน ราคาประกาศ หรือราคาที่แหล่งบันทึกไว้ · แผนที่แรกใช้ที่ว่างข้างคำอธิบายสี พื้นที่จึงใหญ่ขึ้น · แหล่งไหนรอข้อมูลรอบใหม่ หน้าเว็บบอกไว้ใต้ที่มาพร้อมวันที่ของข้อมูลล่าสุด เมื่อแหล่งหลักช้าเกินสองรอบ หน้าหยุดสรุปและจัดอันดับ ตัวเลขเดิมยังดูได้ครบ
 - **0.2.5** (25 ธ.ค. 2569): เอาลิงก์ GitHub ออกจากหน้าเว็บและเอกสารที่หน้าเว็บเปิด ตามที่เจ้าของขอ
@@ -162,7 +165,7 @@ node <hub>/scripts/check-new-demo.mjs . --family <เดโมอื่นขอ
 
 ## สิทธิ์และที่มา
 
-- ประกาศเป็นของผู้ลงประกาศและเว็บประกาศแต่ละแห่ง หน้าเว็บนี้แสดงข้อเท็จจริงที่ชีตวิจัยบันทึกและลิงก์กลับไปยังหน้าประกาศ ไม่คัดลอกข้อความหรือรูปของประกาศ
+- ประกาศเป็นของผู้ลงประกาศและเว็บประกาศแต่ละแห่ง หน้าเว็บนี้แสดงข้อเท็จจริงที่ทีมวิจัยบันทึก บอกชื่อเว็บใต้ราคาทุกประกาศ และส่งผู้อ่านกลับไปหน้าประกาศ ไม่คัดลอกข้อความ รูป หรือข้อมูลติดต่อ
 - ${meta.rights.th} (รายละเอียดใน DATA_METHOD.md ข้อ 2)
 - ไม่มีข้อมูลติดต่อ ชื่อบุคคล ที่อยู่ หรือบ้านเลขที่ในไฟล์ใดของ repo นี้
 - เส้นขอบเขตพื้นที่: CityMETER production ตามที่ CityMETER · Office เผยแพร่ · แผนที่ฐานและขอบอาคาร: OpenStreetMap (ODbL) ผ่าน OpenFreeMap · อาคารที่ OpenStreetMap ยังไม่มี: CityMETER Building V4 · สีและฟอนต์: Landometer Design System 0.9.7
@@ -179,37 +182,39 @@ ${interim ? `\n**${interim}**\n` : ''}
 ## วิธีนับ — อ่านตัวเลขในหน้าอย่างไร
 
 - **ราคาต่อคูหา**: ${findingTh} · เป็น${W.ask} ${W.not}
-- **หน่วยของการนับ**: หนึ่งรายการ = หนึ่ง${D.nounTh}ที่ทีมวิจัยเห็นในวันที่ตรวจ บนเว็บประกาศ หรือเป็นป้ายหน้าอาคารในภาพถนน ไม่ใช่จำนวนอาคาร จำนวนห้องว่าง หรือการทำสัญญาจริง หน้าเว็บเรียกหน่วยนี้ว่า “รายการในทะเบียนวิจัย”
-- **ทะเบียนนี้ไม่ใช่ทั้งตลาด**: ทีมวิจัยเก็บรอบแรกทีละเมือง ตัวเลขทุกตัวในหน้าเว็บจึงเป็นของรายการในทะเบียน ไม่ใช่จำนวนหรือราคาของอาคารพาณิชย์ในตลาด และเขต/อำเภอที่ไม่มีรายการคือยังไม่ได้เก็บ ไม่ใช่ไม่มีประกาศ
-- **สองตัวเลขของทะเบียนอยู่คู่กัน**: ${both} (${k.review} รายการรอตรวจ)
-- **ที่มาของสองตัวเลข**: ทะเบียนวิจัยมี ${k.masterRows} รายการ (${k.masterPassing} ผ่านเกณฑ์นับของชีต)${k.withheld ? ` · ไม่แสดง ${k.withheld} รายการจากแหล่งที่ชีตบันทึกว่าไม่ให้ใช้ภายนอก${k.withheldPassing ? ` (ในนั้น ${k.withheldPassing} รายการผ่านเกณฑ์นับ)` : ''}` : ''}${k.removed ? ` · ตัดออก ${k.removed} รายการที่หน้าต้นทางถูกลบแล้ว` : ''}${meta.interim?.rowsWithoutRecordedRight ? ` · ไม่แสดง ${meta.interim.rowsWithoutRecordedRight} รายการที่ชีตยังไม่ได้บันทึกแหล่ง` : ''}${duplicates} · หน้าเว็บจึงนับ ${k.listings} รายการ
-- **${showAll}** และกรองดูทีละสถานะได้ ไม่มีรายการใดถูกเรียกว่าเปิดอยู่ ยืนยันแล้ว หรือเป็นทางการ เว้นแต่ชีตระบุเช่นนั้นให้แถวนั้น
+- **หน่วยของการนับ**: หนึ่งรายการ = หนึ่ง${D.nounTh}ที่ทีมวิจัยเห็นในวันที่ตรวจ บนเว็บประกาศ หรือเป็นป้ายหน้าอาคารในภาพถนน ไม่ใช่จำนวนอาคาร จำนวนห้องว่าง หรือการทำสัญญาจริง หน้าเว็บเรียกหน่วยนี้ว่า “ประกาศที่เก็บได้”
+- **ไม่ใช่ทั้งตลาด**: ข้อมูลมาจาก ${sites.length} เว็บที่ใช้ได้ ไม่ใช่ทุกเว็บ ตัวเลขทุกตัวจึงเป็นของประกาศที่เก็บได้ ไม่ใช่จำนวนหรือราคาของอาคารพาณิชย์ในตลาด และเขต/อำเภอที่ไม่มีประกาศคือยังไม่ได้เก็บ ไม่ใช่ไม่มีใครประกาศ
+- **สองตัวเลขอยู่คู่กัน**: ${both} (รอตรวจ ${k.review} ประกาศ)
+- **ที่มาของสองตัวเลข**: ชีตวิจัยมี ${k.masterRows} แถว (ตรวจแล้ว ${k.masterPassing})${k.withheld ? ` · ไม่แสดง ${k.withheld} แถวจาก ${k.withheldSites} เว็บที่ต้องขออนุญาตก่อนหรือยังอ่านเงื่อนไขไม่ได้${k.withheldPassing ? ` (ในนั้นตรวจแล้ว ${k.withheldPassing})` : ''}` : ''}${k.removed ? ` · ตัดออก ${k.removed} รายการที่หน้าต้นทางถูกลบแล้ว` : ''}${meta.interim?.rowsWithoutRecordedRight ? ` · ไม่แสดง ${meta.interim.rowsWithoutRecordedRight} รายการที่ชีตยังไม่ได้บันทึกแหล่ง` : ''}${duplicates} · หน้าเว็บจึงนับ ${k.listings} รายการ
+- **${showAll}** และกรองดูทีละสถานะได้ “ตรวจแล้ว” หมายถึงตรวจจากหน้าประกาศ ไม่มีประกาศใดถูกเรียกว่ายืนยันกับเจ้าของแล้วหรือยังว่าง
 - ค่าที่ไม่มีคือยังไม่มีข้อมูล ไม่ใช่ศูนย์
 
-## 1. เกณฑ์นับของชีตวิจัย และสถานะของแต่ละรายการ
+## 1. “ตรวจแล้ว” แปลว่าอะไร
 
 ${meta.countRule.th}
 
-| สถานะตามชีตวิจัย | รายการ |
+| ตรวจแล้วแค่ไหน | ประกาศ |
 |---|---|
-| ผ่านเกณฑ์นับของชีต (\`dataset_status = verified\`) | ${k.listed} |
+| ตรวจแล้ว (\`dataset_status = verified\` ในชีตวิจัย) | ${k.listed} |
 ${reasonRows.join('\n')}
 | **รวมที่หน้าเว็บนับ** | **${k.listings}** |
 | ประกาศซ้ำของอาคารเดียวกัน (แสดงใต้รายการหลัก ไม่นับในยอดใด) | ${k.duplicates} |
-| ไม่แสดง: แหล่งที่ชีตบันทึกว่าไม่ให้ใช้ภายนอก | ${k.withheld} |
+| ไม่แสดง: เว็บที่ต้องขออนุญาตก่อน (${k.withheld - k.withheldUnread}) หรือยังอ่านเงื่อนไขไม่ได้ (${k.withheldUnread}) | ${k.withheld} |
 ${meta.interim ? `| ไม่แสดง: ชีตยังไม่ได้บันทึกแหล่ง (รุ่นทดลอง) | ${meta.interim.rowsWithoutRecordedRight} |\n` : ''}| **รวมแถวในแท็บ \`01_LISTINGS\`** | **${k.masterRows}** |
 
 - เหตุที่รอตรวจอ่านจากช่องของชีตเอง ตามลำดับ: ประกาศเก่า (\`listing_status = older\`) → ป้ายหน้าอาคารในภาพถนน (\`found_via = street_view_sign\`) → ยังไม่ผ่านด่านของชุดข้อมูล (\`dataset_status = needs_check\`)
-- ประกาศซ้ำ: เมื่อชีตผูกสองแถวเป็นอาคารเดียวกัน (\`dup_group\`) แถวที่ผ่านเกณฑ์นับเป็นรายการหลัก (ถ้าไม่มี ใช้แถวแรกตามรหัส) แถวอื่นแสดงใต้รายการหลักพร้อมป้าย “ซ้ำ” และไม่ถูกบวกในยอดหรือค่ากลางของพื้นที่ใด เพราะจะนับอาคารเดียวสองครั้ง
+- ประกาศซ้ำ: เมื่อชีตผูกสองแถวเป็นอาคารเดียวกัน (\`dup_group\`) แถวที่ตรวจแล้วเป็นรายการหลัก (ถ้าไม่มี ใช้แถวแรกตามรหัส) แถวอื่นแสดงใต้รายการหลักพร้อมป้าย “ซ้ำ” และไม่ถูกบวกในยอดหรือค่ากลางของพื้นที่ใด เพราะจะนับอาคารเดียวสองครั้ง
 - สถานะประกาศในชีต (\`listing_status\`) เก็บไว้ในข้อมูลเพื่อการตรวจย้อน: หน้าประกาศยังแสดง ${k.status.available} · ยังเปิด ไม่มีวันลงประกาศ ${k.status.open_undated} · ประกาศเก่า ${k.status.older} — หน้าเว็บจัดกลุ่มด้วยวันที่ของหลักฐานแทน (ข้อ 5)
 
-## 2. สิทธิ์ของแหล่ง
+## 2. ใช้ประกาศจากเว็บไหนได้บ้าง
 
-ชีตวิจัยบันทึกสิทธิ์เผยแพร่ของแต่ละแหล่งในแท็บ \`02_SOURCES\` ช่อง \`permission_status\`: \`yes\` เผยแพร่ได้ · \`unclear\` ยังไม่ได้ตรวจสิทธิ์ · \`no\` แหล่งไม่ให้ใช้ภายนอก ผูกกับรายการด้วย \`source_id\` แถวที่ชีตยังไม่ได้เติม \`source_id\` ใช้แหล่งที่มีชื่อเว็บตรงกับลิงก์ของแถวทุกตัวอักษร ถ้าไม่พบ ตัวสร้างหยุด ไม่เดาสิทธิ์
+ทีมวิจัยเปิดอ่านเงื่อนไขของแต่ละเว็บ${readOn ? ` (ครั้งล่าสุด ${readOn})` : ''} แล้วบันทึกผลในแท็บ \`02_SOURCES\` ช่อง \`permission_status\`: \`yes\` เว็บให้อนุญาตแล้ว · \`unclear\` อ่านแล้วไม่พบข้อห้ามใช้ข้อมูลประกาศ และเว็บยังไม่ได้ให้อนุญาต · \`no\` เว็บกำหนดให้ขออนุญาตก่อนหรือห้ามรวบรวมข้อมูล ผูกกับรายการด้วย \`source_id\` แถวที่ชีตยังไม่ได้เติม \`source_id\` ใช้แหล่งที่มีชื่อเว็บตรงกับลิงก์ของแถวทุกตัวอักษร ถ้าไม่พบ ตัวสร้างหยุด ไม่เดาสิทธิ์
 
 - ${meta.rights.th}${meta.rights.override ? ` (สร้างด้วย \`--facts-for ${[...meta.rights.facts].sort().reverse().join(',')}\` · บันทึกใน \`meta.rights.override\`)` : ''}
-- ชีตวิจัยเขียนเงื่อนไขก่อนขึ้นเดโมสาธารณะไว้ในแท็บ \`00_README\`: ตรวจสิทธิ์เผยแพร่ตามแท็บ \`02_SOURCES\`${rent ? ' และทุกแถวมีพิกัด' : ''} · ยังมี ${unchecked} จาก ${k.rows} แถวที่แสดงมาจากแหล่งที่ชีตยังไม่ได้ตรวจสิทธิ์${rent ? ` · ${k.noPoint} จาก ${k.rows} แถวที่แสดงยังไม่มีจุด` : ''} · ${conditionMet ? 'รุ่นนี้ครบตามเงื่อนไขของชีต' : '**รุ่นนี้ยังไม่ครบตามเงื่อนไขของชีต** หน้าเว็บแสดงทุกรายการตามที่เจ้าของขอ และเงื่อนไขในชีตยังเขียนไว้ตามเดิม'}
-${k.withheld ? `- รายการจากแหล่งที่ชีตบันทึกว่า \`no\` (${k.withheld} รายการ จาก ${k.withheldSites} แหล่ง) **ไม่อยู่ในไฟล์ของ repo นี้เลย** ไม่มีรหัส พื้นที่ หรือวันที่ บอกเพียงจำนวน และไม่ระบุชื่อแหล่ง ตัวเลือก \`--facts-for\` ขยายไปถึงแหล่งกลุ่มนี้ไม่ได้\n` : ''}- สิ่งที่ต้องทำในชีตเพื่อให้การแสดงผลนี้ยืนบนสิทธิ์จริง: ตรวจเงื่อนไขการใช้ของแต่ละแหล่งแล้วบันทึก \`permission_status\` เป็น \`yes\` หรือ \`no\` พร้อมหลักฐาน
+- เว็บที่ยังไม่มีใครเปิดอ่านเงื่อนไข หรือเปิดหน้าเงื่อนไขไม่ได้ ไม่แสดงเช่นกัน (${k.withheldUnread} แถว) และแถวที่ลิงก์ชี้ไปเว็บกลุ่ม \`no\` ไม่แสดง ไม่ว่าแถวนั้นระบุแหล่งว่าอะไร
+- ป้ายที่เห็นในภาพถนนแสดงเพียงว่าเห็นป้ายแถวไหน เดือนอะไร ไม่มีภาพ ไม่มีลิงก์ภาพ และไม่ใช้แทนแผนที่ของผู้ให้บริการภาพ
+- เงื่อนไขก่อนขึ้นเดโมสาธารณะที่ชีตวิจัยเขียนไว้ในแท็บ \`00_README\`: ตรวจสิทธิ์ตามแท็บ \`02_SOURCES\`${rent ? ' และทุกแถวมีพิกัด' : ''} · ${unchecked} จาก ${k.rows} แถวที่แสดงมาจากเว็บที่อ่านเงื่อนไขแล้วแต่ยังไม่ได้ให้อนุญาต${rent ? ` · ${k.noPoint} จาก ${k.rows} แถวที่แสดงยังไม่มีจุด` : ''} · ${conditionMet ? 'รุ่นนี้ครบตามเงื่อนไขของชีต' : '**รุ่นนี้ยังไม่ครบตามเงื่อนไขของชีต** หน้าเว็บแสดงตามที่เจ้าของขอ'}
+${k.withheld ? `- ประกาศจากเว็บที่ไม่แสดง (${k.withheld} แถว จาก ${k.withheldSites} เว็บ) **ไม่อยู่ในไฟล์ของ repo นี้เลย** ไม่มีรหัส พื้นที่ วันที่ หรือค่าสรุป บอกเพียงจำนวน ตัวเลือก \`--facts-for\` ขยายไปถึงเว็บกลุ่ม \`no\` ไม่ได้\n` : ''}${referTh ? `- หน้าเว็บมีลิงก์ไปหน้าแรกของเว็บเหล่านี้ เพื่อให้ผู้อ่านไปดูประกาศที่เว็บของเขาเอง: ${referTh}\n` : ''}- ถ้าเว็บใดแจ้งว่าไม่ต้องการให้ใช้ ให้เปลี่ยน \`permission_status\` เป็น \`no\` แล้วสร้างใหม่ ประกาศของเว็บนั้นจะหายจากทุกไฟล์ในรุ่นถัดไป
 
 ## 3. สิ่งที่แสดงต่อรายการ และสิ่งที่ไม่เผยแพร่
 
@@ -220,16 +225,16 @@ ${k.withheld ? `- รายการจากแหล่งที่ชีต�
 | ประเภทอาคาร · จำนวนชั้น · จำนวนคูหา · หน้ากว้าง ความลึก · พื้นที่ใช้สอย พื้นที่ชั้นล่าง · เนื้อที่ดิน (ตร.ว.) | เบอร์โทร LINE อีเมล บัญชีโซเชียล และชื่อเจ้าของ นายหน้า หรือผู้ติดต่อ |
 | ชื่อถนนหลัก (ไม่มีเลขที่) · ห้องมุม · ติดถนนหลัก | รูปถ่าย รหัสภาพถนน และลิงก์เข้าภาพถนน (ภาพเห็นป้ายซึ่งมีเบอร์โทร) |
 | จังหวัด เขต/อำเภอ · จุดที่ชีตบันทึก · จุดกล้องและทิศที่กล้องหันของป้ายในภาพถนน (ข้อ 6) | บันทึกของนักวิจัย เหตุผลของสถานะ ผลคัดของโครงการที่ปรึกษา |
-| ชื่อเว็บประกาศและลิงก์หน้าประกาศ (เฉพาะเว็บประกาศที่ \`scripts/dataset.json\` ระบุ) | ชื่อและลิงก์ของเว็บที่เป็นของผู้ประกาศเอง |
+| ชื่อเว็บต้นทางและลิงก์หน้าประกาศ ทุกแถวที่มาจากเว็บ (รายชื่อเว็บใน \`scripts/dataset.json\`) | ประกาศและค่าสรุปจากเว็บที่ต้องขออนุญาตก่อน |
 
-- ลิงก์ต้นทางเผยแพร่เฉพาะหน้าประกาศบนเว็บประกาศ: เป็น https อยู่บนเว็บของแหล่งที่ชีตระบุ ที่อยู่ของหน้าไม่มีสิ่งที่อ่านได้เป็นเบอร์โทร ชื่อบุคคล บัญชีโซเชียล หรือบ้านเลขที่ และไม่มีคำของชื่อประกาศ (บางเว็บเขียนชื่อประกาศไว้ในที่อยู่ของหน้า รายการเหล่านั้นแสดงชื่อเว็บโดยไม่มีลิงก์) · ${k.links} จาก ${k.rows} แถวมีลิงก์ไปหน้าประกาศ
+- ลิงก์ต้นทางเผยแพร่เฉพาะหน้าประกาศบนเว็บประกาศ: เป็น https อยู่บนเว็บของแหล่งที่ชีตระบุ ที่อยู่ของหน้าไม่มีสิ่งที่อ่านได้เป็นเบอร์โทร ชื่อบุคคล บัญชีโซเชียล หรือบ้านเลขที่${meta.rights.slugLinks ? ' (ที่อยู่ของหน้าบางเว็บมีคำของชื่อประกาศ ใช้ตามที่เว็บเขียนเพื่อพาผู้อ่านกลับไปได้)' : ' และไม่มีคำของชื่อประกาศ (บางเว็บเขียนชื่อประกาศไว้ในที่อยู่ของหน้า รายการเหล่านั้นแสดงชื่อเว็บพร้อมลิงก์หน้าแรก)'} · ${k.links} จาก ${k.rows} แถวมีลิงก์ไปหน้าประกาศ
 - ป้ายหน้าอาคารในภาพถนนแสดงเพียงว่าทีมวิจัยเห็นป้าย พร้อมเดือนของภาพ ไม่แสดงข้อความหรือเบอร์บนป้าย
 - ประกาศที่ชีตบันทึกว่าหน้าต้นทางถูกลบแล้ว (\`listing_status\` = \`removed\`) ไม่อยู่ในไฟล์ จึงไม่อยู่ในรายการ ค่ากลาง หรือจำนวนใด บอกเพียงจำนวน: รุ่นนี้ ${k.removed} รายการ
 - ข้อมูลติดต่อของทีมวิจัยอยู่ในไฟล์ส่วนตัวแยกต่างหาก ซึ่งไม่ถูกอ่านเพื่อสร้างข้อมูลชุดนี้
 
 ## 4. แหล่งที่พบประกาศ
 
-| แหล่ง | รายการที่นับ | ผ่านเกณฑ์นับ |
+| แหล่ง | ประกาศที่นับ | ตรวจแล้ว |
 |---|---|---|
 ${raw.sources.filter(x => x.listed + x.review).sort((a, b) => (b.kind === 'portal') - (a.kind === 'portal') || b.listed + b.review - a.listed - a.review).map(x => `| ${sourceName(x)} | ${x.listed + x.review} | ${x.listed} |`).join('\n')}
 
@@ -323,10 +328,10 @@ ${Object.entries(POINTS).filter(([id]) => k.pointsBy[id]).map(([id, [w, mark, wh
 ## 9. ข้อจำกัด
 
 - รายการคือสิ่งที่หน้าประกาศหรือป้ายแสดงในวันที่ตรวจ (${checked}) ${W.free}
-- ${k.review} จาก ${k.listings} รายการยังรอตรวจ: ชีตยังไม่ได้ยืนยันประเภทอาคาร สถานะหน้าประกาศ ตำแหน่ง ราคา หรือหน้าของตัวเองครบทุกด่าน
+- ${k.review} จาก ${k.listings} ประกาศยังรอตรวจ: ยังขาดบางอย่าง เช่น ประเภทอาคาร ถนน หรือหน้าของตัวเอง
 - ค่ากลางของหลายพื้นที่มาจากประกาศเดียว: ดูจำนวนประกาศที่อยู่ข้างราคาทุกครั้งก่อนเทียบ
 - ${k.amountOnly} รายการมีราคาทั้งประกาศแต่ไม่ทราบจำนวนคูหา จึงไม่อยู่ในค่ากลางใด · จำนวนคูหาที่คิดจากหน้ากว้างเป็นค่าประมาณตามกติกาของชีต
-- ชีตยังไม่ได้ตรวจสิทธิ์เผยแพร่ของ ${unchecked} จาก ${k.rows} แถวที่แสดง (ข้อ 2)
+- ${unchecked} จาก ${k.rows} แถวที่แสดงมาจากเว็บที่อ่านเงื่อนไขแล้วไม่พบข้อห้าม แต่ยังไม่มีหนังสืออนุญาต (ข้อ 2)
 - ${k.points.unverified} จุดบนแผนที่เป็นตำแหน่งที่ชีตยังไม่ยืนยัน และ ${k.noPoint} แถวไม่มีจุด (จาก ${k.rows} แถวที่หน้าเว็บแสดง) · แนวอาคารที่หน้าเว็บผูกให้ยังไม่ยืนยันเลขที่อาคาร
 - จำนวนประกาศและราคาที่ขอไม่ใช่อุปสงค์ อัตราว่าง ราคาตลาด หรือมูลค่าทรัพย์
 
@@ -345,7 +350,7 @@ ${rebuild}
 - สคริปต์หยุดเมื่อ SHA-256 ของไฟล์ส่งออกไม่ตรงใบรับ เมื่อชีตมีค่าที่ \`scripts/dataset.json\` ยังไม่มีกติกา เมื่อราคาต่อคูหาของชีตไม่ตรงกับที่คิดซ้ำ เมื่อหาสิทธิ์ของแหล่งไม่พบ หรือเมื่อมีแถวที่ไม่ระบุจังหวัด จึงไม่มีแถวใดถูกทิ้งเงียบ ๆ · ไม่แก้ไฟล์ใน \`data/\` ด้วยมือ
 - \`--interim\` ใช้ทดลองกับชีตที่ยังเติมไม่เสร็จเท่านั้น: แถวที่หาสิทธิ์ไม่พบไม่แสดง ราคาต่อคูหาที่ไม่มีราคาทั้งประกาศไม่ถูกใช้ และ \`meta.interim\` บอกจำนวนไว้
 - วันที่ของข้อมูล (\`meta.asOf\`) คือวันที่อ่านชีต ตัวสร้างไม่อ่านนาฬิกา ไฟล์ส่งออกเดิมจึงให้ไฟล์ผลลัพธ์เดิมทุกไบต์ · \`scripts/build-docs.mjs\` เขียนตัวเลขชุดเดียวกันลงในเอกสาร
-- ถ้อยคำเรื่องสิทธิ์ (\`meta.rights\`) และข้อจำกัดเขียนตามสิ่งที่ชีตบันทึกในวันที่อ่าน: เมื่อชีตตรวจสิทธิ์ของแหล่งแล้วบันทึก \`yes\` การสร้างใหม่จะบอกสถานะใหม่เอง · ไม่ใส่ \`--facts-for\` = ใช้ด่านสิทธิ์ของชีตตามที่เป็น
+- ถ้อยคำเรื่องสิทธิ์ (\`meta.rights\`) และข้อจำกัดเขียนตามสิ่งที่ชีตบันทึกในวันที่อ่าน: เมื่อเว็บใดให้อนุญาตแล้วชีตบันทึก \`yes\` การสร้างใหม่จะบอกสถานะใหม่เอง · ไม่ใส่ \`--facts-for\` = แสดงข้อเท็จจริงเฉพาะเว็บที่ให้อนุญาตแล้ว · เว็บที่ \`scripts/dataset.json\` ยังไม่มีชื่อ ทำให้การสร้างหยุด เพราะทุกประกาศต้องบอกชื่อเว็บต้นทาง
 `;
 
 /* ---------- PRODUCT_STATEMENT.md ---------- */
@@ -358,20 +363,20 @@ Winning strategy ของชุดข้อมูลนี้ตามโคร
 | รายการ | รายละเอียด |
 |---|---|
 | Parent product | CityMETER (City Intelligence Base Layer ของ Landometer) · แกน Land |
-| Dataset | ${D.nameEn} — ${D.priceTh}ต่อคูหา จากทะเบียนวิจัยของประกาศอาคารพาณิชย์${W.what}ในประเทศไทย รายจังหวัดและเขต/อำเภอ |
+| Dataset | ${D.nameEn} — ${D.priceTh}ต่อคูหา จากประกาศอาคารพาณิชย์${W.what}บนเว็บประกาศในประเทศไทย รายจังหวัดและเขต/อำเภอ |
 | ทะเบียน | ทะเบียนชุดข้อมูล CityMETER \`${meta.registryId}\` กลุ่ม **${meta.group}** |
 | รุ่นเอกสาร | ${pkg.version} · ${dateText(released)} |
-| สถานะ | เดโมจากข้อมูลวิจัยรอบแรก ยังไม่ใช่ production และยังไม่มี dataset id ใน production (\`${D.key}\` เป็นข้อเสนอของ repo นี้) |
+| สถานะ | เดโมจากข้อมูลวิจัย ยังไม่ใช่ production และยังไม่มี dataset id ใน production (\`${D.key}\` เป็นข้อเสนอของ repo นี้) |
 | ผู้รับผิดชอบ | Landometer · CityMETER |
 
 ## 1. Highlight
 
 ${D.questionTh} — หน้าแรกตอบเป็นราคาต่อคูหาที่เทียบกันได้ทุกพื้นที่: ${findingTh} แล้วเจาะจากจังหวัด ลงเขต/อำเภอ ถึงประกาศและแนวอาคารที่ประกาศนั้นผูกอยู่ โดยทุกราคาบอกว่ามาจากกี่ประกาศ และทุกประกาศบอกวันที่ของหลักฐาน
 
-| ทำได้วันนี้ (Observed fact · ชีตอ่าน ${read1}) | ยังทำไม่ได้ |
+| ทำได้วันนี้ (Observed fact · ข้อมูล ณ ${read1}) | ยังทำไม่ได้ |
 |---|---|
 | เทียบ${D.priceTh}ต่อคูหาของ ${k.unitPriced} ประกาศ ใน ${k.pricedProvinces} จังหวัด ${k.pricedDistricts} เขต/อำเภอ พร้อมจำนวนประกาศที่อยู่หลังค่ากลางทุกค่า | บอก${W.market} ${rent ? 'ค่าเช่าตามสัญญา ค่าเช่าต่อตารางเมตร' : 'ราคาซื้อขายจริง'} หรือราคาประเมิน |
-| เห็น ${k.listings} รายการในทะเบียนวิจัย ใน ${k.provinces} จังหวัด โดย ${k.listed} รายการผ่านเกณฑ์นับของชีต | บอกจำนวนอาคารพาณิชย์ที่ประกาศ${rent ? 'ให้เช่า' : 'ขาย'}อยู่ในตลาด (ทีมวิจัยเก็บรอบแรกทีละเมือง) |
+| เห็น ${k.listings} ประกาศที่เก็บได้ ใน ${k.provinces} จังหวัด ตรวจแล้ว ${k.listed} ประกาศ และกลับไปหน้าประกาศที่เว็บต้นทางได้ | บอกจำนวนอาคารพาณิชย์ที่ประกาศ${rent ? 'ให้เช่า' : 'ขาย'}อยู่ในตลาด (ใช้ได้ ${sites.length} เว็บ ไม่ใช่ทุกเว็บ) |
 | เห็นวันที่ของหลักฐานทุกรายการ รวมเดือนของภาพถนนที่เห็นป้าย | ยืนยันว่า${rent ? 'อาคารยังว่าง' : 'ยังขายอยู่'} (ยังไม่ได้ติดต่อเจ้าของหรือลงพื้นที่) |
 | ผูกประกาศที่มีจุดกับแนวอาคารบนแผนที่ 3 มิติ และบอกว่าผูกด้วยอะไร | ยืนยันเลขที่อาคารหรือบอกว่าเป็นคูหาไหน |
 | เห็นบริบทของพื้นที่ย้อนหลัง: ${CONTEXT.th} | บอกแนวโน้มของจำนวนประกาศหรือของราคา (หนึ่งรายการคือสิ่งที่เห็นในวันเดียว) |
@@ -391,14 +396,14 @@ ${D.questionTh} — หน้าแรกตอบเป็นราคาต่
 - ${D.priceTh}ต่อคูหาที่เทียบกันได้ระหว่างพื้นที่ สีเดียวกันคือราคาเดียวกันทุกที่บนหน้า และทุกค่ากลางบอกจำนวนประกาศ
 - ทุกประกาศเป็นจุดบนแกนราคา เห็นว่าค่ากลางของพื้นที่มาจากราคาใดบ้าง
 - ราคาของที่ดูอยู่เทียบกับจังหวัดและทั้งประเทศ พร้อมหนึ่งประโยคว่าความต่างแปลว่าอะไรกับงบ (ติดป้ายข้ออนุมาน ไม่พูดเมื่อราคาไม่ถึง ${SAY_MIN_N} ประกาศ)
-- วันที่ของหลักฐานพร้อมที่มา และสถานะของทุกรายการตามชีต (ผ่านเกณฑ์นับ · รอตรวจพร้อมเหตุผล · ประกาศซ้ำ)
+- วันที่ของหลักฐานพร้อมที่มา และบอกว่าทุกประกาศตรวจแล้วแค่ไหน (ตรวจแล้ว · รอตรวจพร้อมเหตุผล · ประกาศซ้ำ)
 - แนวอาคาร 3 มิติที่ประกาศผูกอยู่ พร้อมหลักฐานที่ใช้ผูก
 - บริบทของพื้นที่จาก CityMETER · Administrative Area (บริบทของพื้นที่ ไม่ใช่จำนวน${W.people})
 - สิ่งที่ไม่ทำ: ไม่ประเมินราคา ไม่จัดอันดับทำเล ไม่แสดงข้อมูลติดต่อ ชื่อบุคคล ที่อยู่ รูป หรือข้อความของประกาศ
 
 ## 4. Which — ทางเลือกที่ผู้ใช้มีอยู่แล้ว และเราต่างอย่างไร
 
-- เว็บประกาศอสังหาริมทรัพย์: ค้นได้ทีละเว็บ บอกราคาทั้งประกาศโดยไม่หารเป็นราคาต่อคูหา และไม่บอกว่าประกาศใดผ่านการตรวจ (**Observed fact** จากแหล่งที่ทะเบียนวิจัยอ่าน ${portals} เว็บ)
+- เว็บประกาศอสังหาริมทรัพย์: ค้นได้ทีละเว็บ บอกราคาทั้งประกาศโดยไม่หารเป็นราคาต่อคูหา และไม่บอกว่าประกาศใดผ่านการตรวจ (**Observed fact** จากเว็บที่ทีมวิจัยอ่าน ${portals} เว็บ) · หน้านี้ช่วยให้เทียบแล้วส่งผู้อ่านกลับไปที่เว็บนั้น ไม่ได้ทำหน้าที่แทน
 - การขับรถดูป้ายหน้าอาคาร: เห็นป้ายที่ไม่ได้ลงเว็บ แต่ไม่มีบันทึกให้เทียบ (**Inference**)
 - ที่ต่าง: ทำราคาจากหลายเว็บให้เป็นหน่วยเดียวกันโดยบอกว่ารู้จำนวนคูหาจากอะไร รวมป้ายในภาพถนนไว้ในแผนที่เดียวกัน ผูกประกาศซ้ำของอาคารเดียวกัน และบอกวันที่กับสถานะการตรวจของทุกรายการ
 
@@ -410,10 +415,10 @@ ${D.questionTh} — หน้าแรกตอบเป็นราคาต่
 
 ## 6. ข้อจำกัดที่ต้องพูดก่อนใช้
 
-- ทะเบียนเก็บรอบแรกทีละเมือง (${checked}) ไม่ใช่ทั้งประเทศ: เขต/อำเภอที่ไม่มีรายการคือยังไม่ได้เก็บ และไม่มีตัวเลขใดเป็นจำนวนหรือราคาของอาคารพาณิชย์ในตลาด
+- ข้อมูลมาจาก ${sites.length} เว็บ (${checked}) ไม่ใช่ทุกเว็บ: เขต/อำเภอที่ไม่มีประกาศคือยังไม่ได้เก็บ และไม่มีตัวเลขใดเป็นจำนวนหรือราคาของอาคารพาณิชย์ในตลาด
 - ค่ากลางของหลายพื้นที่มาจากประกาศน้อยกว่า ${PRICE_FEW_N} รายการ (เส้นขอบประ) ใช้ชี้ว่าควรสำรวจต่อที่ไหน ไม่ใช่ข้อสรุปของพื้นที่
 - ${k.amountOnly} รายการมีราคาทั้งประกาศแต่ไม่ทราบจำนวนคูหา จึงไม่อยู่ในค่ากลาง
-- ${k.review} จาก ${k.listings} รายการยังรอตรวจตามด่านของชุดข้อมูล หน้าเว็บแสดงรายการเหล่านี้พร้อมสถานะ ตามที่เจ้าของขอ
+- ${k.review} จาก ${k.listings} ประกาศยังรอตรวจ หน้าเว็บแสดงประกาศเหล่านี้พร้อมบอกว่ายังขาดอะไร ตามที่เจ้าของขอ
 - ${meta.rights.th}
 - ${D.priceTh}คือสิ่งที่ประกาศขอในวันที่เห็น ${W.not}
 - ${k.points.unverified} จุดบนแผนที่เป็นตำแหน่งที่ชีตยังไม่ยืนยัน (จุดกล้องของภาพถนน หรือตำแหน่งโดยประมาณ) · แนวอาคารที่ผูกให้ยังไม่ยืนยันเลขที่อาคาร
@@ -422,10 +427,10 @@ ${D.questionTh} — หน้าแรกตอบเป็นราคาต่
 ## 7. ก้าวถัดไป (Recommendation)
 
 1. เติมจำนวนคูหาหรือหน้ากว้างให้ ${k.amountOnly} รายการที่มีราคาแล้ว: เป็นทางที่เร็วที่สุดให้ค่ากลางของแต่ละพื้นที่หนักแน่นขึ้น
-2. ตรวจสิทธิ์เผยแพร่ของแต่ละแหล่งในชีตวิจัย แล้วบันทึกผลเป็น yes หรือ no
+2. อ่านเงื่อนไขของเว็บต้นทางซ้ำทุกรอบข้อมูล และเอาประกาศออกทันทีเมื่อเว็บใดไม่ต้องการให้ใช้
 3. ตรวจรายการที่รอตรวจตามด่านของชุดข้อมูล โดยเริ่มจากรายการที่ขาดเพียงพิกัดหรือราคา
 4. ยืนยันเลขที่อาคารของรายการที่ผูกกับแนวอาคารแล้ว ด้วยการลงพื้นที่หรือแหล่งที่สอง
-5. ขยายรอบเก็บไปยังเมืองถัดไป และเก็บรอบซ้ำเพื่อให้เห็นการเปลี่ยนแปลงเมื่อครบ 3 รอบ
+5. เก็บรอบซ้ำจากเว็บเดิมเพื่อให้เห็นการเปลี่ยนแปลงเมื่อครบ 3 รอบ
 `;
 
 /* ---------- llms.txt and the brief (English) ---------- */
@@ -434,16 +439,16 @@ const readEn = dateText(meta.asOf), checkedEn = dateRangeText(...(meta.checkedRa
 const findingEn = s.n ? `median ${baht(s.median)} ${D.perUnitEn}${s.n >= 4 ? `, half between ${baht(s.q1)} and ${baht(s.q3)}` : ''}, from ${s.n} ${plural(s.n, 'listing', 'listings')} in ${finding.pricedProvinces} ${plural(finding.pricedProvinces, 'province', 'provinces')}` : 'no price per unit in this build yet';
 const LLMS = `# CityMETER · ${D.nameEn}
 
-> What shophouse ${D.nounEnPlural} ask per unit (คูหา, one shophouse bay), town by town in Thailand: ${findingEn}. From a research register collected town by town in a first round: ${k.listings} listings, of which ${k.listed} pass the research sheet's count rule and ${k.review} wait for a check (${k.provinces} provinces, ${k.districts} districts; checked ${checkedEn}; sheet read ${readEn}). A public demo, not production. Not a market price, and not the number of shophouses on the market.
+> What shophouse ${D.nounEnPlural} ask per unit (คูหา, one shophouse bay), town by town in Thailand: ${findingEn}. From ${k.listings} listings collected on ${sites.length} sites whose terms hold no ban on using listing data: ${k.listed} checked, ${k.review} waiting for a check (${k.provinces} provinces, ${k.districts} districts; checked ${checkedEn}; data as of ${readEn}). Every listing names its site and links back to its own page. A public demo, not production. Not a market price, and not the number of shophouses on the market.
 ${meta.interim ? `\nTest build of an unfinished sheet: ${meta.interim.rowsWithoutRecordedRight} rows without a recorded source right are left out and ${meta.interim.unitPricesWithoutAmount} prices per unit without an amount are not used.\n` : ''}
 What one figure means:
 - ${D.unitPriceEn} = ${meta.unitPrice.en} ${W.notEn}.
 - median of an area = the plain median of its listings' prices per unit, from ONE listing up, nothing trimmed; always read it with its n. ${k.unitPriced} listings have a price per unit (${k.unitsBasis.stated} with the units stated, ${k.unitsBasis.photo_count} counted in a photograph, ${k.unitsBasis.frontage_4m} from the frontage); ${k.amountOnly} more ask a whole amount for an unknown number of units and are in no median.
 - compared = for a province, a district or a listing the page sets the median, the lowest and highest and the number of listings beside those of its province and of the country, under the same filters, then says in one sentence labelled as an inference what the difference means for a budget. Silent when either side has fewer than ${SAY_MIN_N} prices.
 - date = ${meta.evidence.en}
-- listing (ประกาศ / รายการในทะเบียนวิจัย) = one advertisement seen on a listing site, or one sign seen on a building in street imagery, on the day the research team checked it. Never a building, a unit, a vacancy or a transaction.
-- passes the sheet's count rule = the research sheet marks the listing verified against its gates. Every other listing waits for a check, with the reason (gates not passed yet · a sign in street imagery · an older listing). The page shows both, at the owner's request; a second listing of the same building is shown under the first and never counted twice (${k.duplicates} in this release).
-- point = the listing's own pin (${k.points.pin}), or a position the sheet has not verified: a point at road level, the camera position of a street image, or a point estimated from the road or a nearby place the listing names (${k.points.unverified}). ${k.noPoint} rows have no point and stay in their district's figures.
+- listing (ประกาศ) = one advertisement seen on a listing site, or one sign seen on a building in street imagery, on the day the research team checked it. Never a building, a unit, a vacancy or a transaction.
+- checked (ตรวจแล้ว) = the research team opened the listing's page and found the type of building, the page still showing, the asking amount, a position at street level or better and a page of its own (the sheet's \`dataset_status = verified\`). It does not mean the owner was asked. Every other listing waits for a check, with the reason (something missing · a sign in street imagery · an older listing). The page shows both, at the owner's request; a second listing of the same building is shown under the first and never counted twice (${k.duplicates} in this release).
+- point = the listing's own pin (${k.points.pin}), or a position that is not verified: a point at road level, the camera position of a street image, or a point estimated from the road or a nearby place the listing names (${k.points.unverified}). ${k.noPoint} rows have no point and stay in their district's figures.
 - building row = a reading of the map on screen, not in the data: the building a street camera faces (cam, hd), the one a pin stands in, or the nearest within ${PIN_REACH_M} m of a pin. Its house number is not confirmed, and one row holds many units. An approximate position (a point at road level, one estimated from the listing's words, or one recorded with three decimals or fewer) is labelled so and tied to no building.
 - removed = a listing whose page the sheet records as gone is in no list, no median and no count (${k.removed} in this release).
 - rights = ${meta.rights.en}
@@ -471,7 +476,7 @@ const BRIEF = {
   rowScopes: {
     rows: 'the selection on view: marks, tags, counters, table',
     scopeRows: 'filters before any area selection: the first finding, the choropleth, the charts and every rank',
-    statusFilter: {default: 'every listing of the register (a duplicate is in no scope: it is shown under the row it repeats)', listed: 'passes the sheet’s count rule', review: 'waits for a check', 'review:<reason>': 'one reason: needs_check · street_sign · older · duplicate'},
+    statusFilter: {default: 'every listing of the register (a duplicate is in no scope: it is shown under the row it repeats)', listed: 'checked: it passes the sheet’s count rule', review: 'waits for a check', 'review:<reason>': 'one reason: needs_check · street_sign · older · duplicate'},
   },
   measures: {
     default: 'price', address: 'm=price is the default and is not written; m=count is the other measure',
@@ -497,11 +502,11 @@ const BRIEF = {
   },
   data: {
     master: meta.master, countRule: {th: meta.countRule.th, en: meta.countRule.en}, show: meta.show,
-    rights: {column: meta.rights.column, gate: meta.rights.gate, facts: meta.rights.facts, pointer: meta.rights.pointer, withheld: meta.rights.withheld, override: meta.rights.override, wording: meta.rights.wording, streetViewLinks: meta.rights.streetViewLinks, slugLinks: meta.rights.slugLinks, en: meta.rights.en},
-    point: meta.point, ...(meta.interim ? {interim: meta.interim} : {}),
+    rights: {column: meta.rights.column, gate: meta.rights.gate, facts: meta.rights.facts, pointer: meta.rights.pointer, withheld: meta.rights.withheld, override: meta.rights.override, wording: meta.rights.wording, readOn: meta.rights.readOn, streetViewLinks: meta.rights.streetViewLinks, slugLinks: meta.rights.slugLinks, en: meta.rights.en},
+    refer: meta.refer, sources: raw.sources, point: meta.point, ...(meta.interim ? {interim: meta.interim} : {}),
     masterBeforePublicDemo: {
       asks: ['the right to publish checked against 02_SOURCES', ...(rent ? ['a coordinate on every row'] : [])],
-      stands: [`${unchecked} of the ${k.rows} rows shown come from sources not checked yet`, ...(rent ? [`${k.noPoint} of the ${k.rows} rows shown have no point`] : [])],
+      stands: [`${unchecked} of the ${k.rows} rows shown come from sites whose terms were read and hold no ban; none has given written permission`, ...(rent ? [`${k.noPoint} of the ${k.rows} rows shown have no point`] : [])],
       met: conditionMet,
       note: 'the sheet’s own condition before a public demo (tab 00_README); while it is not met, the page shows every listing at the owner’s request and the sheet’s line stands as written',
     },
