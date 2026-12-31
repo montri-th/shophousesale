@@ -1,6 +1,6 @@
 # CityMETER · Shophouse for Sale — data and method
 
-CityMETER · Shophouse for Sale รุ่น 0.3.3 · ชุดข้อมูล CityMETER Shophouse for Sale · แหล่ง ชีตวิจัย CityMETER (`research.TH.shophouse_for_sale` แท็บ `01_LISTINGS` `02_SOURCES` และจุดกล้องกับทิศของแท็บ `17_SV_VIEW`) · อ่านชีต 30 ธ.ค. 2569 · ทีมวิจัยตรวจรายการ 19–29 ธ.ค. 2569 · ขอบเขต ประเทศไทย รายจังหวัด และรายเขต/อำเภอตามรหัสพื้นที่ของ CityMETER production
+CityMETER · Shophouse for Sale รุ่น 0.3.4 · ชุดข้อมูล CityMETER Shophouse for Sale · แหล่ง ชีตวิจัย CityMETER (`research.TH.shophouse_for_sale` แท็บ `01_LISTINGS` `02_SOURCES` และจุดกล้องกับทิศของแท็บ `17_SV_VIEW`) · อ่านชีต 30 ธ.ค. 2569 · ทีมวิจัยตรวจรายการ 19–29 ธ.ค. 2569 · ขอบเขต ประเทศไทย รายจังหวัด และรายเขต/อำเภอตามรหัสพื้นที่ของ CityMETER production
 
 ไฟล์ส่งออกของชีตวิจัยอยู่นอก repo (SHA-256 `c0324f623bae68207066b8d4a5c3aadeed1c4dd6f52c78b434a4f3f40dab0bdb` · 3,073,127 ไบต์ · แท็บ `01_LISTINGS` 3084 แถว) หน้าเว็บอ่านเฉพาะช่องที่ `scripts/dataset.json` ประกาศ
 
