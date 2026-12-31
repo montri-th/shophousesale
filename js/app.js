@@ -87,6 +87,10 @@ import {createCodec, createNavigator} from './shell/url.js';
 import {LANG} from './shell/i18n.js';
 import {trendAt, contextFile, contextDoc, validTrend, trendBlocks, trendSource, trendLabel} from './trend-view.js';
 import {pageTitle} from './shell/title.js';
+import {installFinder} from './shell/finder.js';
+import {installLitPlaces} from './shell/lit-places.js';
+import {LOOK} from './look.js';
+import * as FIND from './find.js';
 import {createMarket} from './shell/market.js';
 import {pageFreshness} from './shell/fresh-line.js';
 import {DATASET} from './dataset.js';
@@ -971,7 +975,7 @@ function applyJoin() {
     if (state.popup) state.popup.setLngLat(markerOf(rowById(state.panel.id) || {}));
   }
   const n = state.massing?.setHighlight(highlightIds()) || 0;
-  state.blueBuildings = n > 0;
+  state.blueBuildings = (state.lit?.features() || []).length > 0 || n > 0;
   document.querySelector('.map-panel')?.classList.toggle('has-open-building', state.blueBuildings);
   const label = $('legend-building-label');
   if (label) label.textContent = twoPoint() ? T('แนวอาคารที่เปิด', 'Open building row') : T('แนวอาคารที่มีประกาศ', 'Building rows with a listing');
@@ -1557,7 +1561,7 @@ function updateMassing() {
     : (state.selectedArea ? [areaById(state.selectedArea)] : state.focusIds.map(areaById)).filter(Boolean).map(r => r.label).filter(Array.isArray);
   state.massingRows = new Set(rows.map(r => r.id));
   const zones = regions.length ? state.buildingUnits?.zonesFor(regions) || [] : [];
-  state.massing.update({regions, hosts: [], anchors: anchorPoints.length ? anchorPoints : [state.map.getCenter().toArray()], zones, venues: searchPoints(rows), enabled: true, city: state.view3d,
+  state.massing.update({regions, hosts: litRings(), anchors: anchorPoints.length ? anchorPoints : [state.map.getCenter().toArray()], zones, venues: searchPoints(rows), enabled: true, city: state.view3d,
     zoom: state.map.getZoom(), latitude: state.map.getCenter().lat})?.then(result => { if (result?.cached) onMassing(null); }).catch(e => console.warn('Massing', e));
 }
 /**
@@ -1579,6 +1583,7 @@ function onMassing(result) {
 
 function updateSpatialLayers() {
   if (!state.loaded) return;
+  state.lit?.update();
   // Terrain mode reads the land at hilly sites — also round a building or listing being looked at: the building
   // camera and the x-ray stand on the drawn ground (js/shell/camera.js).
   state.terrain?.setEnabled(state.view3d && state.budget.terrain);
@@ -1648,12 +1653,16 @@ function buildingTarget(point) {
  * A click on another เขต/อำเภอ moves there at any zoom from AREA_MIN_ZOOM; a click inside the selected one changes
  * nothing (pan and tilt freely).
  */
+/** The places whose buildings are coloured: those that pass the filters, while none is open. The grey buildings leave them out. */
+const litPlaces = v => (focusTarget() ? [] : (state.selectedArea ? state.rows : updatePins.context || []).filter(r => r.longitude >= v.west && r.longitude <= v.east && r.latitude >= v.south && r.latitude <= v.north && hasPoint(r)).map(r => ({id: r.id, lon: r.longitude, lat: r.latitude, province: r.province, points: r.site?.points})));
+const litRings = () => state.lit?.rings() || [];
 function onMapClick(e) {
   const point = e.point;
   const r = state.pins?.hitTest(point);
   if (r) { selectListing(r.id, {fly: false, showPopup: true, fromPin: true}); return; }
   // The building being looked at is drawn over every other building (x-ray): a tap on it frames it again.
   if (state.xray?.hitTest([point.x, point.y]) && frameFocus()) return;
+  if (state.lit?.at(point)) return;                       // a coloured building opens its own place
   const hit = buildingTarget(point);
   if (hit?.kind === 'listing') { selectListing(hit.id, {fly: false, showPopup: true, fromPin: true}); return; }
   if (hit?.kind === 'building') { selectBuilding(hit.key); return; }
@@ -1707,6 +1716,9 @@ function installSpatialLayers() {
   const palette = basemapPalette(theme());
   state.provinceLayers = state.provincesGeo?.features?.length ? installProvinceLayers(map, state.provincesGeo) : null;
   state.areaLayers = installAreaLayers(map, {areas: state.frames.areas()});
+  // While nothing is open, the places of a close view stand in their buildings (js/shell/lit-places.js); the grey ones leave them out.
+  try { state.lit = installLitPlaces(map, {places: litPlaces, fetchJSON, scene: LOOK, beforeId: MASSING_BEFORE, onChange: () => updateSpatialLayers(), onSelect: ({id}) => selectListing(id, {fly: false, showPopup: true, fromPin: true})}); }
+  catch (e) { state.lit = null; console.warn('Place buildings unavailable', e); }
   state.massing = installMassing(map, {
     beforeId: MASSING_BEFORE,
     // The open building is drawn in the data colour (LDS map.activeLayer), read from the theme.
@@ -2313,6 +2325,8 @@ async function init() {
     try { $('theme').value = localStorage.getItem(THEME_KEY) || 'auto'; } catch {}
     applyTheme();
     wireEvents();
+    // A name typed opens what it names (js/shell/finder.js; the names of this page: js/find.js).
+    state.finder = installFinder({register: FIND, context: () => ({data: state.data, index: state.index}), rows: text => filterRows(state.data.rows, {...values(), search: text}).length, unit: 'ประกาศ'});
     update();
     if (state.panel.mode !== 'overview') openMobilePanel();
     window.dispatchEvent(new CustomEvent('citymeter:ready'));

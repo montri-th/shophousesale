@@ -142,6 +142,7 @@ npm start         # เปิดหน้าเว็บในเครื่อ
 
 ## รุ่น
 
+- **0.3.1** (31 ธ.ค. 2569): พิมพ์ชื่อแล้วเปิดสิ่งที่ชื่อนั้นหมายถึง ทุกมุมมองมีลิงก์สั้นให้ส่งต่อ เก็บที่ที่สนใจไว้เทียบกันได้ และส่วนอ่านตลาดบอกข้อค้นพบเป็นการ์ดพร้อมจำนวนคนที่อาศัยรอบจุด (citymeter-shell 0.11.0) ข้อมูลไม่เปลี่ยน
 - **0.3.0** (30 ธ.ค. 2569): ข้อมูลรอบใหม่จากชีตวิจัย ${k.listings} ประกาศ ตรวจแล้ว ${k.listed} ประกาศ (รุ่นก่อนมี 120 และ 3) · ใช้เฉพาะเว็บที่อ่านเงื่อนไขแล้วไม่พบข้อห้ามใช้ข้อมูล ประกาศจากเว็บที่ต้องขออนุญาตก่อนออกจากไฟล์ทั้งหมด · ชื่อเว็บต้นทางและปุ่มไปหน้าประกาศอยู่ใต้ราคา · เปลี่ยนคำของทีมงานเป็นคำที่ผู้อ่านเข้าใจ: “ตรวจแล้ว” แทน “ผ่านเกณฑ์นับของชีต”
 - **0.2.7** (26 ธ.ค. 2569): เมนูชุดข้อมูลมี Non-bank ในกลุ่ม Location (citymeter-shell 0.10.1) ข้อมูลไม่เปลี่ยน
 - **0.2.6** (25 ธ.ค. 2569): เห็นระดับราคาของพื้นที่จากราคาประเมิน จำนวนห้องชุดในแต่ละช่วงราคา และค่าเช่าที่ประกาศ คู่กับจำนวนคนที่จะเพิ่มหรือลดถึงปี 2573 และทุกราคาบอกว่าเป็นราคาประเมิน ราคาประกาศ หรือราคาที่แหล่งบันทึกไว้ · แผนที่แรกใช้ที่ว่างข้างคำอธิบายสี พื้นที่จึงใหญ่ขึ้น · แหล่งไหนรอข้อมูลรอบใหม่ หน้าเว็บบอกไว้ใต้ที่มาพร้อมวันที่ของข้อมูลล่าสุด เมื่อแหล่งหลักช้าเกินสองรอบ หน้าหยุดสรุปและจัดอันดับ ตัวเลขเดิมยังดูได้ครบ
@@ -351,6 +352,13 @@ ${rebuild}
 - \`--interim\` ใช้ทดลองกับชีตที่ยังเติมไม่เสร็จเท่านั้น: แถวที่หาสิทธิ์ไม่พบไม่แสดง ราคาต่อคูหาที่ไม่มีราคาทั้งประกาศไม่ถูกใช้ และ \`meta.interim\` บอกจำนวนไว้
 - วันที่ของข้อมูล (\`meta.asOf\`) คือวันที่อ่านชีต ตัวสร้างไม่อ่านนาฬิกา ไฟล์ส่งออกเดิมจึงให้ไฟล์ผลลัพธ์เดิมทุกไบต์ · \`scripts/build-docs.mjs\` เขียนตัวเลขชุดเดียวกันลงในเอกสาร
 - ถ้อยคำเรื่องสิทธิ์ (\`meta.rights\`) และข้อจำกัดเขียนตามสิ่งที่ชีตบันทึกในวันที่อ่าน: เมื่อเว็บใดให้อนุญาตแล้วชีตบันทึก \`yes\` การสร้างใหม่จะบอกสถานะใหม่เอง · ไม่ใส่ \`--facts-for\` = แสดงข้อเท็จจริงเฉพาะเว็บที่ให้อนุญาตแล้ว · เว็บที่ \`scripts/dataset.json\` ยังไม่มีชื่อ ทำให้การสร้างหยุด เพราะทุกประกาศต้องบอกชื่อเว็บต้นทาง
+
+## Names, links, buildings and people round a point (release 0.3.1)
+
+- **A name typed.** The list under the search box is made in the browser from the data of this page (\`js/find.js\`) and from the names of provinces, districts and subdistricts of CityMETER · Administrative Area (\`data/market/names.json\`). A name written another way, on the other keyboard layout or with a word one or two keys off is still found; a guess stands apart under its own heading. A press opens the view the name means, and nothing in the data changes.
+- **The building of a pin.** While nothing is open, a close view colours the building each point stands in, else the nearest one within 25 m. Footprints are OpenStreetMap, or CityMETER Building V4 where the unit rules say so. It does not confirm that the place occupies that building. CityMETER’s buildings are waited for 2.5 seconds at most; until they come, or when the service does not answer, OpenStreetMap’s are drawn in their place.
+- **People round a point.** About how many people live within a distance of a point comes from CityMETER · Resident: the registered people of November 2026, shared over the buildings that should be homes, in squares of about 180 m. It is an estimate, rounded to two figures. It says nothing about who passes by, who buys, or tenants and workers registered elsewhere.
+- **Kept places.** A place kept with «เก็บ» stays in the reader's own browser. Nothing is sent anywhere.
 `;
 
 /* ---------- PRODUCT_STATEMENT.md ---------- */
