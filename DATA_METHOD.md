@@ -1,6 +1,6 @@
 # CityMETER · Shophouse for Sale — data and method
 
-CityMETER · Shophouse for Sale รุ่น 0.3.0 · ชุดข้อมูล CityMETER Shophouse for Sale · แหล่ง ชีตวิจัย CityMETER (`research.TH.shophouse_for_sale` แท็บ `01_LISTINGS` `02_SOURCES` และจุดกล้องกับทิศของแท็บ `17_SV_VIEW`) · อ่านชีต 30 ธ.ค. 2569 · ทีมวิจัยตรวจรายการ 19–29 ธ.ค. 2569 · ขอบเขต ประเทศไทย รายจังหวัด และรายเขต/อำเภอตามรหัสพื้นที่ของ CityMETER production
+CityMETER · Shophouse for Sale รุ่น 0.3.1 · ชุดข้อมูล CityMETER Shophouse for Sale · แหล่ง ชีตวิจัย CityMETER (`research.TH.shophouse_for_sale` แท็บ `01_LISTINGS` `02_SOURCES` และจุดกล้องกับทิศของแท็บ `17_SV_VIEW`) · อ่านชีต 30 ธ.ค. 2569 · ทีมวิจัยตรวจรายการ 19–29 ธ.ค. 2569 · ขอบเขต ประเทศไทย รายจังหวัด และรายเขต/อำเภอตามรหัสพื้นที่ของ CityMETER production
 
 ไฟล์ส่งออกของชีตวิจัยอยู่นอก repo (SHA-256 `c0324f623bae68207066b8d4a5c3aadeed1c4dd6f52c78b434a4f3f40dab0bdb` · 3,073,127 ไบต์ · แท็บ `01_LISTINGS` 3084 แถว) หน้าเว็บอ่านเฉพาะช่องที่ `scripts/dataset.json` ประกาศ
 
@@ -218,3 +218,10 @@ npm test
 - `--interim` ใช้ทดลองกับชีตที่ยังเติมไม่เสร็จเท่านั้น: แถวที่หาสิทธิ์ไม่พบไม่แสดง ราคาต่อคูหาที่ไม่มีราคาทั้งประกาศไม่ถูกใช้ และ `meta.interim` บอกจำนวนไว้
 - วันที่ของข้อมูล (`meta.asOf`) คือวันที่อ่านชีต ตัวสร้างไม่อ่านนาฬิกา ไฟล์ส่งออกเดิมจึงให้ไฟล์ผลลัพธ์เดิมทุกไบต์ · `scripts/build-docs.mjs` เขียนตัวเลขชุดเดียวกันลงในเอกสาร
 - ถ้อยคำเรื่องสิทธิ์ (`meta.rights`) และข้อจำกัดเขียนตามสิ่งที่ชีตบันทึกในวันที่อ่าน: เมื่อเว็บใดให้อนุญาตแล้วชีตบันทึก `yes` การสร้างใหม่จะบอกสถานะใหม่เอง · ไม่ใส่ `--facts-for` = แสดงข้อเท็จจริงเฉพาะเว็บที่ให้อนุญาตแล้ว · เว็บที่ `scripts/dataset.json` ยังไม่มีชื่อ ทำให้การสร้างหยุด เพราะทุกประกาศต้องบอกชื่อเว็บต้นทาง
+
+## Names, links, buildings and people round a point (release 0.3.1)
+
+- **A name typed.** The list under the search box is made in the browser from the data of this page (`js/find.js`) and from the names of provinces, districts and subdistricts of CityMETER · Administrative Area (`data/market/names.json`). A name written another way, on the other keyboard layout or with a word one or two keys off is still found; a guess stands apart under its own heading. A press opens the view the name means, and nothing in the data changes.
+- **The building of a pin.** While nothing is open, a close view colours the building each point stands in, else the nearest one within 25 m. Footprints are OpenStreetMap, or CityMETER Building V4 where the unit rules say so. It does not confirm that the place occupies that building. CityMETER’s buildings are waited for 2.5 seconds at most; until they come, or when the service does not answer, OpenStreetMap’s are drawn in their place.
+- **People round a point.** About how many people live within a distance of a point comes from CityMETER · Resident: the registered people of November 2026, shared over the buildings that should be homes, in squares of about 180 m. It is an estimate, rounded to two figures. It says nothing about who passes by, who buys, or tenants and workers registered elsewhere.
+- **Kept places.** A place kept with «เก็บ» stays in the reader's own browser. Nothing is sent anywhere.
