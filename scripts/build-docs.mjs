@@ -142,6 +142,7 @@ npm start         # เปิดหน้าเว็บในเครื่อ
 
 ## รุ่น
 
+- **0.3.2** (31 ธ.ค. 2569): นับการใช้งานเป็นยอดรวมโดยไม่รู้ว่าเป็นใคร มีบรรทัดใต้คำตอบบอกว่านับอะไรและปิดได้ (citymeter-shell 0.12.0)
 - **0.3.1** (31 ธ.ค. 2569): พิมพ์ชื่อแล้วเปิดสิ่งที่ชื่อนั้นหมายถึง ทุกมุมมองมีลิงก์สั้นให้ส่งต่อ เก็บที่ที่สนใจไว้เทียบกันได้ และส่วนอ่านตลาดบอกข้อค้นพบเป็นการ์ดพร้อมจำนวนคนที่อาศัยรอบจุด (citymeter-shell 0.11.0) ข้อมูลไม่เปลี่ยน
 - **0.3.0** (30 ธ.ค. 2569): ข้อมูลรอบใหม่จากชีตวิจัย ${k.listings} ประกาศ ตรวจแล้ว ${k.listed} ประกาศ (รุ่นก่อนมี 120 และ 3) · ใช้เฉพาะเว็บที่อ่านเงื่อนไขแล้วไม่พบข้อห้ามใช้ข้อมูล ประกาศจากเว็บที่ต้องขออนุญาตก่อนออกจากไฟล์ทั้งหมด · ชื่อเว็บต้นทางและปุ่มไปหน้าประกาศอยู่ใต้ราคา · เปลี่ยนคำของทีมงานเป็นคำที่ผู้อ่านเข้าใจ: “ตรวจแล้ว” แทน “ผ่านเกณฑ์นับของชีต”
 - **0.2.7** (26 ธ.ค. 2569): เมนูชุดข้อมูลมี Non-bank ในกลุ่ม Location (citymeter-shell 0.10.1) ข้อมูลไม่เปลี่ยน
@@ -358,7 +359,11 @@ ${rebuild}
 - **A name typed.** The list under the search box is made in the browser from the data of this page (\`js/find.js\`) and from the names of provinces, districts and subdistricts of CityMETER · Administrative Area (\`data/market/names.json\`). A name written another way, on the other keyboard layout or with a word one or two keys off is still found; a guess stands apart under its own heading. A press opens the view the name means, and nothing in the data changes.
 - **The building of a pin.** While nothing is open, a close view colours the building each point stands in, else the nearest one within 25 m. Footprints are OpenStreetMap, or CityMETER Building V4 where the unit rules say so. It does not confirm that the place occupies that building. CityMETER’s buildings are waited for 2.5 seconds at most; until they come, or when the service does not answer, OpenStreetMap’s are drawn in their place.
 - **People round a point.** About how many people live within a distance of a point comes from CityMETER · Resident: the registered people of November 2026, shared over the buildings that should be homes, in squares of about 180 m. It is an estimate, rounded to two figures. It says nothing about who passes by, who buys, or tenants and workers registered elsewhere.
-- **Kept places.** A place kept with «เก็บ» stays in the reader's own browser. Nothing is sent anywhere.
+- **Kept places.** A place kept with «เก็บ» stays in the reader's own browser; which place it is, is never sent.
+
+## Counting the use of the page (release 0.3.2)
+
+When the page is left, one line of numbers goes to citymeter.pages.dev itself: which page, its language, a small or a wide screen, opened from another page of the site, by a link or by itself, first time, again or often, the seconds it was on screen, and how many times something was opened, found by typing, shared, kept, compared or followed (\`js/shell/tally.js\` holds the whole list). There is no name of a place in it, no words typed, no address, no code for a reader or a device, and no cookie; nothing ties one line to another. The lines are kept for up to three months, and totals after that. A line under the answer says so and turns it off for that browser; a browser that asks not to be tracked is not counted, and neither is a copy of the page on another site.
 `;
 
 /* ---------- PRODUCT_STATEMENT.md ---------- */
