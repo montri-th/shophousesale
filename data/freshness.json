@@ -1,9 +1,9 @@
 {
  "schema": "citymeter-freshness/1",
  "demo": "shophousesale",
- "builtOn": "2026-12-30",
+ "builtOn": "2027-01-01",
  "sources": [
-  {"id": "listings", "th": "ประกาศอาคารพาณิชย์เสนอขาย · เว็บประกาศที่ทีมวิจัย CityMETER เก็บ", "en": "Shophouses for sale, public listings · listing sites, collected by the CityMETER research team", "cycle": "round", "newest": "2026-12-30", "readOn": "2026-12-30", "lateAfterDays": 365, "lane": "B", "uses": ["count", "map", "answer", "ranking"], "from": {"newest": "2026-12-30", "readOn": "2026-12-30", "cycle": "DATA_METHOD.md: “อ่านชีต”"}},
+  {"id": "listings", "th": "ประกาศอาคารพาณิชย์เสนอขาย · เว็บประกาศที่ทีมวิจัย CityMETER เก็บ", "en": "Shophouses for sale, public listings · listing sites, collected by the CityMETER research team", "cycle": "round", "newest": "2026-12-29", "readOn": "2026-12-30", "lateAfterDays": 365, "lane": "B", "uses": ["count", "map", "answer", "ranking"], "from": {"newest": "data/listings.json#meta.checkedRange[1]", "readOn": "data/listings.json#meta.asOf", "cycle": "DATA_METHOD.md: “ชีตวิจัย”"}},
   {"id": "civil-register", "th": "คนในทะเบียนราษฎรรายเดือน · กรมการปกครอง", "en": "Registered population by month · Department of Provincial Administration", "cycle": "monthly", "newest": null, "readOn": null, "lateAfterDays": 75, "lane": "A", "uses": ["population"], "of": {"demo": "administrativearea", "source": "civil-register"}}
  ],
  "noFigures": {"data/area-index.json": "outlines and names of areas and lines", "data/provinces.geojson": "outlines and names of areas and lines"}

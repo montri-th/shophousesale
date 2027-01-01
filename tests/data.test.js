@@ -38,9 +38,9 @@ test('the file names its master without a link, and the read date', () => {
   assert.deepEqual(report.counts, k, 'the build report and the data state the same counts');
 });
 
-test('the page’s freshness line reads the day this data was read', () => {
+test('the list of sources names the last day a listing page was read and the day the sheet was', () => {
   const own = readJSON('data/freshness.json').sources.find(s => s.id === 'listings');
-  assert.deepEqual([own.newest, own.readOn], [meta.asOf, meta.master.exportedOn]);
+  assert.deepEqual([own.newest, own.readOn], [meta.checkedRange[1], meta.asOf]);
 });
 
 test('the counts add up: the register, what is not shown, the duplicates and the two numbers of the headline', () => {

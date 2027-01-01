@@ -9,7 +9,7 @@ Winning strategy ของชุดข้อมูลนี้ตามโคร
 | Parent product | CityMETER (City Intelligence Base Layer ของ Landometer) · แกน Land |
 | Dataset | Shophouse for Sale — ราคาที่ขอต่อคูหา จากประกาศอาคารพาณิชย์เสนอขายบนเว็บประกาศในประเทศไทย รายจังหวัดและเขต/อำเภอ |
 | ทะเบียน | ทะเบียนชุดข้อมูล CityMETER `research.TH.shophouse_for_sale` กลุ่ม **Land** |
-| รุ่นเอกสาร | 0.3.5 · 1 ม.ค. 2570 |
+| รุ่นเอกสาร | 0.3.6 · 1 ม.ค. 2570 |
 | สถานะ | เดโมจากข้อมูลวิจัย ยังไม่ใช่ production และยังไม่มี dataset id ใน production (`shophouseSale` เป็นข้อเสนอของ repo นี้) |
 | ผู้รับผิดชอบ | Landometer · CityMETER |
 
